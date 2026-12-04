@@ -13,22 +13,31 @@ export const RPC_SELECT_DATA = [
   },
 ] as const;
 
+import orbIcon from "../assets/explorers/orb.svg";
+import solscanIcon from "../assets/explorers/solscan.svg";
+import solanaExplorerIcon from "../assets/explorers/solana-explorer.svg";
+import solanaFmIcon from "../assets/explorers/solana-fm.svg";
+
 export const SOL_EXPLORERS = {
   orb: {
-    label: "orb",
+    label: "Orb",
     href: "https://orbmarkets.io/",
+    icon: orbIcon,
   },
   solscan: {
     label: "Solscan",
     href: "https://solscan.io/",
+    icon: solscanIcon,
   },
   solana_explorer: {
     label: "Solana Explorer",
     href: "https://explorer.solana.com/",
+    icon: solanaExplorerIcon,
   },
   solana_fm: {
     label: "SolanaFM",
     href: "https://solana.fm/",
+    icon: solanaFmIcon,
   },
 } as const;
 
@@ -42,6 +51,7 @@ export const EXPLORER_SELECT_DATA = (
 ).map(([key, item]) => ({
   value: key,
   label: item.label,
+  icon: item.icon,
 }));
 
 export const DEFAULT_PRIORITY_FEE = 0.0001;
