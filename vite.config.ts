@@ -1,6 +1,5 @@
 import { defineConfig } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
-import { tanstackRouter } from "@tanstack/router-vite-plugin";
 import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
 
@@ -53,6 +52,5 @@ export default defineConfig({
       },
     }),
     nodePolyfills(),
-    tanstackRouter(),
   ],
 });

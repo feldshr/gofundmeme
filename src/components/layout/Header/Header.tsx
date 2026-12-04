@@ -6,7 +6,6 @@ import {
   Divider,
 } from "@mantine/core";
 import classes from "./Header.module.css";
-import { Link, useLocation } from "@tanstack/react-router";
 import ProfileMenu from "./ProfileMenu/ProfileMenu";
 import ConnectWalletButton from "../../ConnectWalletButton";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -14,19 +13,13 @@ import RootSettings from "./RootSettings";
 import Logo from "../../img/Logo";
 
 const Header = () => {
-  const location = useLocation();
   const computedColorScheme = useComputedColorScheme(undefined, {
     getInitialValueInEffect: false,
   });
   const { publicKey } = useWallet();
 
-  const currentPage = location?.pathname?.split("/")[1];
-
   return (
-    <header
-      className={classes.header}
-      data-big-p={currentPage !== "memefeed" && currentPage !== "campaigns"}
-    >
+    <header className={classes.header} data-big-p>
       <Group gap={4} justify="space-between" wrap="nowrap" align="center">
         <Flex
           justify="space-between"
@@ -36,8 +29,8 @@ const Header = () => {
         >
           <Group justify="space-between" wrap="nowrap" align="center" gap="xs">
             <Button
-              component={Link}
-              to="/"
+              component="a"
+              href={import.meta.env.BASE_URL}
               variant="transparent"
               color={computedColorScheme === "dark" ? "white" : "dark"}
               px={0}
@@ -45,7 +38,7 @@ const Header = () => {
                 flexShrink: 0,
               }}
             >
-              <Logo height={24} width="auto" fill="currentColor" />
+              <Logo height={24} fill="currentColor" />
             </Button>
           </Group>
         </Flex>

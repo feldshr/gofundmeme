@@ -5,7 +5,8 @@ import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import AppProviders from "./providers";
-import { Router } from "./components/Router/Router";
+import { App } from "./App";
+import { ErrorBoundary, RootErrorFallback } from "./components/ErrorBoundary";
 
 // Render the app
 const rootElement = document.getElementById("root")!;
@@ -13,9 +14,11 @@ if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement);
   root.render(
     <StrictMode>
-      <AppProviders>
-        <Router />
-      </AppProviders>
+      <ErrorBoundary fallback={RootErrorFallback}>
+        <AppProviders>
+          <App />
+        </AppProviders>
+      </ErrorBoundary>
     </StrictMode>,
   );
 }

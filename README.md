@@ -15,7 +15,7 @@ An open-source, decentralized web interface for the **GoFundMeme ($GFM)** protoc
 - **Priority Fee Control**: Adjust compute unit priority fees (in SOL) in settings to boost transaction speeds during network congestion.
 - **Solana Explorer Selector**: Switch between Solscan, Solana Explorer, and SolanaFM.
 - **Non-Custodial & Secure**: Connect your wallet (Phantom, Solflare, Coinbase, Ledger, etc.). Your private keys never leave your browser.
-- **Modern UI / UX**: Built with React 19, Mantine 8, and TanStack Router with Dark / Light / Auto themes.
+- **Modern UI / UX**: Built with React 19, and Mantine 8 with Dark / Light / Auto themes.
 
 ---
 

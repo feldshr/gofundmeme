@@ -79,3 +79,54 @@ html[data-mantine-color-scheme="dark"] body {
   top: 16px;
 }
 
+/* Root error fallback: rendered outside Mantine, so styled without it */
+.root-error {
+  color-scheme: dark;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+  font-family: Fredoka, system-ui, sans-serif;
+  color: #c9c9c9;
+  background-color: #121216;
+}
+
+.root-error h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.root-error p {
+  margin: 0;
+  max-width: 480px;
+  font-size: 14px;
+  color: #828282;
+  overflow-wrap: anywhere;
+}
+
+.root-error button {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ff8787;
+  background-color: rgba(250, 82, 82, 0.15);
+  cursor: pointer;
+}
+
+.root-error button:hover {
+  background-color: rgba(250, 82, 82, 0.25);
+}
+
+.root-error button:focus-visible {
+  outline: 2px solid #ff8787;
+  outline-offset: 2px;
+}
