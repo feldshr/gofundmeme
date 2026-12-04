@@ -1,7 +1,8 @@
-import { ActionIcon, Box, Group, Select, Text, TextInput } from "@mantine/core";
+import { ActionIcon, Box, Group, Image, Select, Text, TextInput } from "@mantine/core";
 import { IconDeviceFloppy } from "@tabler/icons-react";
 import { RPC_SELECT_DATA } from "../../../../constants";
 import type { useRpcSettings } from "./useRpcSettings";
+import { renderSelectOption } from "./renderSelectOption";
 
 type RpcSettingProps = Pick<
   ReturnType<typeof useRpcSettings>,
@@ -42,6 +43,15 @@ export const RpcSetting = ({
           disabled={isCheckingRpc}
           onChange={handleRpcSelectChange}
           data={RPC_SELECT_DATA}
+          renderOption={renderSelectOption}
+          leftSection={
+            (() => {
+              const selected = RPC_SELECT_DATA.find(d => d.value === selectedRpcType);
+              return selected && "icon" in selected && selected.icon
+                ? <Image src={selected.icon as string} w={16} h={16} fit="contain" />
+                : null;
+            })()
+          }
           comboboxProps={{ withinPortal: false }}
         />
       </Group>

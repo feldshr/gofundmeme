@@ -6,6 +6,7 @@ export const RPC_SELECT_DATA = [
   {
     value: "public",
     label: "Public (Allnodes)",
+    icon: allnodesIcon,
   },
   {
     value: "custom",
@@ -14,6 +15,7 @@ export const RPC_SELECT_DATA = [
 ] as const;
 
 import orbIcon from "../assets/explorers/orb.svg";
+import allnodesIcon from "../assets/explorers/allnodes.svg";
 import solscanIcon from "../assets/explorers/solscan.svg";
 import solanaExplorerIcon from "../assets/explorers/solana-explorer.svg";
 import solanaFmIcon from "../assets/explorers/solana-fm.svg";
