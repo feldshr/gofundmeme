@@ -6,6 +6,7 @@ import { queryClient } from "./query/client";
 // Create a new router instance
 export const router = createRouter({
   routeTree,
+  basepath: import.meta.env.BASE_URL,
   context: {
     queryClient,
   },
