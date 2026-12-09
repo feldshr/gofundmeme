@@ -9,9 +9,6 @@ import type { ExplorerKey, RpcType } from "../constants";
 export type { RpcType };
 
 export type RootContextType = {
-  isFeeModalOpen: boolean;
-  openFeeModal: () => void;
-  closeFeeModal: () => void;
   priorityFee: number;
   setPriorityFee: Dispatch<SetStateAction<number>>;
   solRate?: number;

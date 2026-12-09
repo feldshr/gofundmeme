@@ -11,6 +11,7 @@ import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import classes from "./ProfileMenu.module.css";
 import useSolanaWalletBalance from "../../../../hooks/queries/useSolanaWalletBalance";
 import { walletAddressToShorten } from "../../../../utils";
+import { formatNumber } from "../../../../utils/format";
 
 const ProfileMenu = () => {
   const { solBalance } = useSolanaWalletBalance();
@@ -66,9 +67,7 @@ const ProfileMenu = () => {
                 >
                   <SolanaLogo fontSize="0.725em" color="inherit" />
                   <Text fw={600} fz="inherit" lh={1.2}>
-                    {solBalance?.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatNumber(solBalance)}
                   </Text>
                 </Group>
                 <Divider

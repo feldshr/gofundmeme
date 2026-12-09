@@ -21,6 +21,8 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import classes from "./StakingStats.module.css";
 import { useRoot } from "../../../providers/hooks";
 import { useStaking } from "../context/StakingContext";
+import { useStakingTransaction } from "../hooks/useStakingTransaction";
+import { getSyncStakingNetworkInstruction } from "../../../solana";
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
 import Timer from "../../Timer/Timer";
@@ -28,12 +30,24 @@ import type { TimeRemaining } from "../../../types/basic";
 import { calculateTimeRemaining } from "../../../utils";
 import SolanaLogo from "../../img/SolanaLogo";
 import tokenImage from "../../../assets/GFM.png";
+import { formatNumber, formatCompact } from "../../../utils/format";
 
 const StakingStats = () => {
   const { solRate, gfmRate } = useRoot();
   const { publicKey } = useWallet();
-  const { stakingInfo, stakingInfoLoading, syncPending, handleSync } =
-    useStaking();
+  const { stakingInfo, stakingInfoLoading } = useStaking();
+  const syncTx = useStakingTransaction("Sync failed");
+
+  const handleSync = () =>
+    syncTx.mutate(({ provider, staker }) =>
+      getSyncStakingNetworkInstruction({
+        provider,
+        auth: staker,
+        stakingNetwork: stakingInfo?.stakingNetwork,
+        stakingNetworkSyncAccount: stakingInfo?.stakingNetworkSyncAccount,
+        gfmMintAddress: stakingInfo?.gfmToken.address,
+      }),
+    );
 
   const stakedPercent = useMemo(() => {
     if (!stakingInfo || !stakingInfo.gfmToken?.supply) return 0;
@@ -119,14 +133,12 @@ const StakingStats = () => {
               variant="gradient"
               gradient={{ from: "teal", to: "cyan", deg: 90 }}
               leftSection={<IconRefresh size={14} />}
-              loading={syncPending}
+              loading={syncTx.isPending}
               onClick={handleSync}
               fw={600}
             >
               Sync Pool (
-              {pendingRewards.toLocaleString("en-US", {
-                maximumFractionDigits: 2,
-              })}{" "}
+              {formatNumber(pendingRewards)}{" "}
               SOL)
             </Button>
           ) : (
@@ -181,11 +193,7 @@ const StakingStats = () => {
               </Text>
               <Skeleton visible={stakingInfoLoading} mt={2}>
                 <Text fw={700} fz={20} lh={1.2}>
-                  {stakingInfo?.totalStakedTokens?.toLocaleString("en-US", {
-                    maximumFractionDigits: 2,
-                    notation: "compact",
-                    compactDisplay: "short",
-                  })}{" "}
+                  {formatCompact(stakingInfo?.totalStakedTokens)}{" "}
                   <Text component="span" fz="xs" fw={700} c="dimmed">
                     $GFM
                   </Text>
@@ -195,11 +203,7 @@ const StakingStats = () => {
                 <Skeleton visible={stakingInfoLoading} mt={2}>
                   <Text size="xs" c="dimmed" lh={1.2}>
                     ~$
-                    {stakedUsd.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
-                      notation: "compact",
-                      compactDisplay: "short",
-                    })}{" "}
+                    {formatCompact(stakedUsd)}{" "}
                     USD
                   </Text>
                 </Skeleton>
@@ -222,9 +226,7 @@ const StakingStats = () => {
               </Text>
               <Skeleton visible={stakingInfoLoading} mt={2}>
                 <Text fw={700} fz={20} lh={1.2}>
-                  {stakingInfo?.totalRewards?.toLocaleString("en-US", {
-                    maximumFractionDigits: 2,
-                  })}{" "}
+                  {formatNumber(stakingInfo?.totalRewards)}{" "}
                   <Text component="span" fz="xs" fw={700} c="dimmed">
                     SOL
                   </Text>
@@ -234,11 +236,7 @@ const StakingStats = () => {
                 <Skeleton visible={stakingInfoLoading} mt={2}>
                   <Text size="xs" c="dimmed" lh={1.2}>
                     ~$
-                    {totalFeesUsd.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
-                      notation: "compact",
-                      compactDisplay: "short",
-                    })}{" "}
+                    {formatCompact(totalFeesUsd)}{" "}
                     USD
                   </Text>
                 </Skeleton>
@@ -315,17 +313,9 @@ const StakingStats = () => {
 
           <Group justify="space-between" mt={6} align="center">
             <Text size="xs" c="dimmed">
-              {stakingInfo?.totalStakedTokens?.toLocaleString("en-US", {
-                maximumFractionDigits: 2,
-                notation: "compact",
-                compactDisplay: "short",
-              })}{" "}
+              {formatCompact(stakingInfo?.totalStakedTokens)}{" "}
               /{" "}
-              {stakingInfo?.gfmToken?.supply?.toLocaleString("en-US", {
-                maximumFractionDigits: 2,
-                notation: "compact",
-                compactDisplay: "short",
-              })}{" "}
+              {formatCompact(stakingInfo?.gfmToken?.supply)}{" "}
               $GFM
             </Text>
             <Group gap={4} align="center">
@@ -334,9 +324,7 @@ const StakingStats = () => {
               </Text>
               <SolanaLogo style={{ width: 10 }} />
               <Text size="xs" fw={600}>
-                {pendingRewards.toLocaleString("en-US", {
-                  maximumFractionDigits: 2,
-                })}{" "}
+                {formatNumber(pendingRewards)}{" "}
                 SOL
               </Text>
             </Group>

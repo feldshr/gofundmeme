@@ -19,7 +19,7 @@ const Header = () => {
   const { publicKey } = useWallet();
 
   return (
-    <header className={classes.header} data-big-p>
+    <header className={classes.header}>
       <Group gap={4} justify="space-between" wrap="nowrap" align="center">
         <Flex
           justify="space-between"

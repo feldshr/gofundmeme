@@ -1,5 +1,6 @@
 import { Button, Paper, Stack, Text, ThemeIcon } from "@mantine/core";
 import { IconCloudOff, IconRefresh } from "@tabler/icons-react";
+import classes from "./Panel.module.css";
 
 type StakingAccountErrorProps = {
   onRetry: () => void;
@@ -14,11 +15,7 @@ const StakingAccountError = ({ onRetry, loading }: StakingAccountErrorProps) => 
     radius="lg"
     shadow="sm"
     role="alert"
-    style={{
-      background: "light-dark(#ffffff, #14151a)",
-      borderColor:
-        "light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5))",
-    }}
+    className={classes.panel}
   >
     <Stack align="center" gap="md" maw={440} mx="auto" ta="center">
       <ThemeIcon size={56} radius="xl" variant="light" color="red">

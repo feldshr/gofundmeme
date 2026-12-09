@@ -3,6 +3,8 @@ import {
   ComputeBudgetProgram,
   type Connection,
   type PublicKey,
+  type SendOptions,
+  type TransactionSignature,
   Transaction,
   type TransactionInstruction,
 } from "@solana/web3.js";
@@ -15,54 +17,26 @@ import {
 import BN from "bn.js";
 import Decimal from "decimal.js";
 import { COMMITMENT, SOL_PUBLIC_KEY } from "./constants";
-import { getConnection } from "./connection";
-
-export { getConnection };
-
 export interface BalanceParams {
+  connection: Connection;
   walletAddress: PublicKey | null;
+  /** Omit for the native SOL balance. */
   mintAddress?: PublicKey;
+  /** Pass to skip the `getMint` request. */
   decimals?: number;
-  connection?: Connection;
 }
 
 /**
- * Unified balance fetching function for Solana.
- * - Call `getBalance(walletAddress, connection?)` to fetch native SOL balance.
- * - Call `getBalance({ walletAddress, mintAddress, decimals, connection })` to fetch SPL token or SOL balance.
- * - If `decimals` is passed, skips unnecessary `getMint` network call.
- * - Safely returns 0 if walletAddress is null or token account does not exist.
+ * SOL balance (no `mintAddress`) or SPL token balance of a wallet.
+ * Returns 0 when there is no wallet or the token account does not exist.
  */
-export async function getBalance(
-  walletAddress: PublicKey | null,
-  connection?: Connection,
-): Promise<number>;
-export async function getBalance(params: BalanceParams): Promise<number>;
-export async function getBalance(
-  walletOrParams: PublicKey | null | BalanceParams,
-  connectionArg?: Connection,
-): Promise<number> {
-  let walletAddress: PublicKey | null;
-  let mintAddress: PublicKey | undefined;
-  let decimals: number | undefined;
-  let connection: Connection | undefined;
-
-  if (
-    walletOrParams !== null &&
-    typeof walletOrParams === "object" &&
-    "walletAddress" in walletOrParams
-  ) {
-    walletAddress = walletOrParams.walletAddress;
-    mintAddress = walletOrParams.mintAddress;
-    decimals = walletOrParams.decimals;
-    connection = walletOrParams.connection;
-  } else {
-    walletAddress = walletOrParams;
-    connection = connectionArg;
-  }
-
+export async function getBalance({
+  connection: conn,
+  walletAddress,
+  mintAddress,
+  decimals,
+}: BalanceParams): Promise<number> {
   if (!walletAddress) return 0;
-  const conn = connection || getConnection();
 
   // Native SOL balance
   if (!mintAddress) {
@@ -102,9 +76,9 @@ const CONFIRMATION_LEVELS: Record<string, number> = {
 
 export const waitForTransaction = (
   signature: string,
+  connection: Connection,
   confirmationStatus: "processed" | "confirmed" | "finalized" = "confirmed",
   timeout = 120_000,
-  connection?: Connection,
   signal?: AbortSignal,
 ): Promise<boolean> => {
   return new Promise((resolve, reject) => {
@@ -112,7 +86,7 @@ export const waitForTransaction = (
       return reject(new Error("Transaction confirmation aborted"));
     }
 
-    const conn = connection || getConnection();
+    const conn = connection;
     const startTime = Date.now();
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
@@ -210,24 +184,33 @@ export const adjustDecimals = (
     .toNumber();
 };
 
+/** The wallet adapter's `sendTransaction` (signs and sends in one step). */
+export type WalletSendTransaction = (
+  transaction: Transaction,
+  connection: Connection,
+  options?: SendOptions,
+) => Promise<TransactionSignature>;
+
 export interface SendTransactionOptions {
   connection: Connection;
   payer: PublicKey;
   instructions: TransactionInstruction | TransactionInstruction[];
-  signTransaction: (tx: Transaction) => Promise<Transaction>;
+  walletSendTransaction: WalletSendTransaction;
   priorityFee?: number;
   computeUnits?: number;
   commitment?: Commitment;
 }
 
 /**
- * Creates, populates priority fees, signs, and sends a Solana transaction.
+ * Builds a transaction with priority fee instructions and hands it to the
+ * wallet to sign and send. Wallet Standard wallets use signAndSendTransaction,
+ * which wallets prefer over sign-then-send (fewer warnings, better delivery).
  */
 export async function sendTransaction({
   connection,
   payer,
   instructions,
-  signTransaction,
+  walletSendTransaction,
   priorityFee = 0,
   computeUnits = 300_000,
   commitment = COMMITMENT,
@@ -244,15 +227,13 @@ export async function sendTransaction({
     .add(...priorityInstructions)
     .add(...txInstructions);
 
+  const { blockhash, lastValidBlockHeight } =
+    await connection.getLatestBlockhash(commitment);
   transaction.feePayer = payer;
-  transaction.recentBlockhash = (
-    await connection.getLatestBlockhash(commitment)
-  ).blockhash;
+  transaction.recentBlockhash = blockhash;
+  transaction.lastValidBlockHeight = lastValidBlockHeight;
 
-  const signedTransaction = await signTransaction(transaction);
-  return await connection.sendRawTransaction(signedTransaction.serialize(), {
+  return walletSendTransaction(transaction, connection, {
     preflightCommitment: commitment,
   });
 }
-
-

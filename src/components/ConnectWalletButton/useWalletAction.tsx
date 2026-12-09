@@ -74,7 +74,6 @@ export function useWalletAction(options: UseWalletActionOptions = {}) {
     disconnecting,
     loading: connecting || disconnecting,
     handleClick,
-    openModal: () => setVisible(true),
   };
 }
 

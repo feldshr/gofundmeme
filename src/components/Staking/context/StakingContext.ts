@@ -7,15 +7,11 @@ import type {
 export type StakerStakeAccounts = NonNullable<
   Awaited<ReturnType<typeof getStakerStakeAccounts>>
 >["records"];
-export type StakerRecord = StakerStakeAccounts extends (infer U)[] ? U : never;
+export type StakerRecord = StakerStakeAccounts[number];
 
 export type StakingContextType = {
   stakingInfoLoading: boolean;
   stakingInfo?: Awaited<ReturnType<typeof getStaking>>;
-  handleSync: () => Promise<void>;
-  syncPending: boolean;
-  handleClaim: (record: StakerRecord) => Promise<void>;
-  handleUnstake: (record: StakerRecord) => Promise<void>;
 };
 
 export const StakingContext = createContext<StakingContextType | null>(null);
@@ -27,4 +23,3 @@ export const useStaking = () => {
   }
   return context;
 };
-

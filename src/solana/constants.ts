@@ -4,7 +4,6 @@ import { PublicKey } from "@solana/web3.js";
 export const NETWORK = WalletAdapterNetwork.Mainnet;
 export const COMMITMENT = "confirmed";
 export const PUBLIC_RPC_URL = "https://solana.publicnode.com";
-export const RPC_ENDPOINT_URL = PUBLIC_RPC_URL;
 
 export const GFM_DECIMALS = 6;
 export const SOL_DECIMALS = 9;
@@ -28,10 +27,3 @@ export const sGFM_PUBLIC_KEY = new PublicKey(
 export const SOL_PUBLIC_KEY = new PublicKey(
   "So11111111111111111111111111111111111111112",
 );
-
-export const VAULTS = {
-  "24Uqj9JCLxUeoC3hGfh5W3s9FM9uCHDS2SG3LYwBpyTi": "Meteora Pool",
-  GpMZbSM2GgvTKHJirzeGfMFoaZ8UR2X7F4v8vHTvxFbL: "Raydium Pool",
-  FhVo3mqL8PW5pH5U2CN4XE33DokiyZnUwuGpH2hmHLuM: "Bonding Curve",
-} as const;
-

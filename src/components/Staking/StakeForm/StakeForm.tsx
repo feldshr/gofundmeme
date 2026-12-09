@@ -9,19 +9,21 @@ import {
   Text,
   UnstyledButton,
 } from "@mantine/core";
-import { useWallet } from "@solana/wallet-adapter-react";
 import { IconArrowRight, IconSparkles } from "@tabler/icons-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { useAnchorProvider, useRoot } from "../../../providers/hooks";
+import { useRoot } from "../../../providers/hooks";
+import { useStakingTransaction } from "../hooks/useStakingTransaction";
 import { isInRange, useForm } from "@mantine/form";
-import useStake from "../hooks/useStake";
 import tokenImage from "../../../assets/GFM.png";
 import stakedTokenImage from "../../../assets/sGFM.png";
-import { notifyError } from "../../../utils/notifyError";
-import { showTransactionState } from "../../../utils/transactionNotifications";
-import { GFM_PUBLIC_KEY, sGFM_PUBLIC_KEY, GFM_DECIMALS } from "../../../solana";
+import {
+  getStakeInstruction,
+  GFM_DECIMALS,
+  GFM_PUBLIC_KEY,
+  sGFM_PUBLIC_KEY,
+} from "../../../solana";
 import classes from "./StakeForm.module.css";
 import { useMemo } from "react";
+import { formatNumber } from "../../../utils/format";
 
 /** Smallest stakeable amount: one base unit of $GFM. */
 const MIN_STAKE_AMOUNT = 10 ** -GFM_DECIMALS;
@@ -31,11 +33,9 @@ type FormType = {
 };
 
 const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
-  const { explorer, gfmRate } = useRoot();
-  const queryClient = useQueryClient();
-  const { publicKey } = useWallet();
-  const { anchorProvider } = useAnchorProvider();
-  const { mutateAsync: stake, isPending: stakePending } = useStake();
+  const { gfmRate } = useRoot();
+  const { mutate: sendStake, isPending: stakePending } =
+    useStakingTransaction("Transaction Failed");
 
   const form = useForm<FormType>({
     initialValues: {
@@ -73,53 +73,22 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
     }
   };
 
-  const handleSubmit = async (values: FormType) => {
-    if (
-      !publicKey ||
-      !anchorProvider ||
-      typeof values.amount !== "number" ||
-      values.amount <= 0
-    ) {
-      return;
-    }
+  const handleSubmit = (values: FormType) => {
+    if (typeof values.amount !== "number" || values.amount <= 0) return;
+    const amount = values.amount;
 
-    try {
-      const signature = await stake({
-        amount: values.amount,
-        decimals: GFM_DECIMALS,
-        gfmMintAddress: GFM_PUBLIC_KEY,
-        sgfmMintAddress: sGFM_PUBLIC_KEY,
-      });
-      await showTransactionState(signature, explorer);
-      queryClient.invalidateQueries({
-        queryKey: ["staking-account", publicKey.toString()],
-        exact: false,
-        refetchType: "active",
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["available-staking-balance", publicKey.toString()],
-        exact: false,
-        refetchType: "active",
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["staked-balance", publicKey.toString()],
-        exact: false,
-        refetchType: "active",
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["staking"],
-        exact: false,
-        refetchType: "active",
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["solana-balance", publicKey.toString()],
-        exact: true,
-        refetchType: "active",
-      });
-      form.setFieldValue("amount", "");
-    } catch (e) {
-      notifyError(e, "Transaction Failed");
-    }
+    sendStake(
+      ({ provider, staker }) =>
+        getStakeInstruction({
+          provider,
+          staker,
+          amount,
+          decimals: GFM_DECIMALS,
+          gfmMintAddress: GFM_PUBLIC_KEY,
+          sgfmMintAddress: sGFM_PUBLIC_KEY,
+        }),
+      { onSuccess: () => form.setFieldValue("amount", "") },
+    );
   };
 
   const isInsufficient =
@@ -149,9 +118,7 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
               onClick={() => handlePercentage(1)}
               title="Use max balance"
             >
-              {availableBalance.toLocaleString("en-US", {
-                maximumFractionDigits: 2,
-              })}{" "}
+              {formatNumber(availableBalance)}{" "}
               GFM
             </UnstyledButton>
           </Group>
@@ -185,9 +152,7 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
               />
               <Text size="xs" c="dimmed" mt={2}>
                 {estimatedUsd > 0
-                  ? `~$${estimatedUsd.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
-                    })} USD`
+                  ? `~$${formatNumber(estimatedUsd)} USD`
                   : "$0.00 USD"}
               </Text>
             </Box>

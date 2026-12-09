@@ -25,6 +25,7 @@ import {
 import { useNow } from "../../../hooks/useNow";
 import classes from "./StakingRecords.module.css";
 import { IconClock, IconLock, IconLockOpen } from "@tabler/icons-react";
+import { formatNumber } from "../../../utils/format";
 
 type Props = {
   record: StakerRecord;
@@ -102,9 +103,7 @@ const StakingRecordsItem = ({ record }: Props) => {
               {!!stakedBalanceUsd && (
                 <Text size="xs" c="dimmed">
                   ~$
-                  {stakedBalanceUsd.toLocaleString("en-US", {
-                    maximumFractionDigits: 2,
-                  })}{" "}
+                  {formatNumber(stakedBalanceUsd)}{" "}
                   USD
                 </Text>
               )}
@@ -163,9 +162,7 @@ const StakingRecordsItem = ({ record }: Props) => {
               {!!availableUsd && (
                 <Text size="xs" c="dimmed">
                   ~$
-                  {availableUsd.toLocaleString("en-US", {
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatNumber(availableUsd)}
                 </Text>
               )}
             </div>
@@ -187,9 +184,7 @@ const StakingRecordsItem = ({ record }: Props) => {
               {!!claimedUsd && (
                 <Text size="xs" c="dimmed">
                   ~$
-                  {claimedUsd.toLocaleString("en-US", {
-                    maximumFractionDigits: 2,
-                  })}
+                  {formatNumber(claimedUsd)}
                 </Text>
               )}
             </div>

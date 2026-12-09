@@ -1,6 +1,3 @@
-import { Connection } from "@solana/web3.js";
-import { COMMITMENT, PUBLIC_RPC_URL } from "./constants";
-
 export const checkIsValidUrl = (url: string): boolean => {
   if (!url || typeof url !== "string") return false;
   try {
@@ -11,26 +8,6 @@ export const checkIsValidUrl = (url: string): boolean => {
   } catch {
     return false;
   }
-};
-
-export const getActiveRpc = (): string => {
-  try {
-    const rpcType = localStorage.getItem("rpcType");
-    const customRpc = localStorage.getItem("customRpc");
-    const parsedType = rpcType ? JSON.parse(rpcType) : "public";
-    const parsedCustom = customRpc ? JSON.parse(customRpc) : "";
-
-    if (
-      parsedType === "custom" &&
-      parsedCustom &&
-      checkIsValidUrl(parsedCustom)
-    ) {
-      return parsedCustom.trim();
-    }
-  } catch {
-    // fallback
-  }
-  return PUBLIC_RPC_URL;
 };
 
 export interface RpcHealthResult {
@@ -104,20 +81,3 @@ export const checkRpcHealth = async (
     return { ok: false, error: "Network error or CORS blocked" };
   }
 };
-
-const connectionCache = new Map<string, Connection>();
-
-/**
- * Returns a cached Connection instance for the specified RPC URL or active RPC.
- * Reuses the single instance across the entire application for each endpoint.
- */
-export const getConnection = (rpcUrl?: string): Connection => {
-  const targetUrl = rpcUrl || getActiveRpc();
-  let connection = connectionCache.get(targetUrl);
-  if (!connection) {
-    connection = new Connection(targetUrl, COMMITMENT);
-    connectionCache.set(targetUrl, connection);
-  }
-  return connection;
-};
-

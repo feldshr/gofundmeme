@@ -126,29 +126,6 @@ export const getStakingNetworkRewardBalances = async ({
   };
 };
 
-export const hasStakingAccount = async ({
-  provider,
-  staker,
-  gfmMintAddress = GFM_PUBLIC_KEY,
-}: {
-  provider: AnchorProvider;
-  staker: PublicKey;
-  gfmMintAddress?: PublicKey;
-}): Promise<boolean> => {
-  try {
-    const program = getGfmProgram(provider);
-    const stakerAccountManager = getProgramStakingNetworkUserAccountManager(
-      gfmMintAddress,
-      staker,
-      program.programId,
-    );
-    await program.account.gfmStakerAccountManager.fetch(stakerAccountManager);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 export const getStakerStakeAccounts = async ({
   provider,
   staker,

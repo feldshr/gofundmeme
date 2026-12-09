@@ -85,10 +85,3 @@ export function getUnlockInfo(
     };
   }
 }
-
-export {
-  checkIsValidUrl,
-  getActiveRpc,
-  checkRpcHealth,
-  type RpcHealthResult,
-} from "./solana";

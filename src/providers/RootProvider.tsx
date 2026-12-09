@@ -2,7 +2,6 @@ import {
   type PropsWithChildren,
   useMemo,
 } from "react";
-import { useDisclosure } from "@mantine/hooks";
 import { useQuery } from "@tanstack/react-query";
 import {
   getGfmUsdRateOptions,
@@ -15,14 +14,12 @@ import {
   usePriorityFeeSetting,
   useRpcTypeSetting,
 } from "./settingsStorage";
-import { checkIsValidUrl } from "../utils";
+import { checkIsValidUrl } from "../solana";
 import { RootContext, type RootContextType } from "./RootContext";
 
 export const RootProvider = ({ children }: PropsWithChildren) => {
   const { data: solRate } = useQuery(getSolUsdRateOptions());
   const { data: gfmRate } = useQuery(getGfmUsdRateOptions());
-  const [isFeeModalOpen, { open: openFeeModal, close: closeFeeModal }] =
-    useDisclosure(false);
   const [priorityFee, setPriorityFee] = usePriorityFeeSetting();
   const [explorer, setExplorer] = useExplorerSetting();
   const [rpcType, setRpcType] = useRpcTypeSetting();
@@ -37,9 +34,6 @@ export const RootProvider = ({ children }: PropsWithChildren) => {
 
   const value = useMemo<RootContextType>(
     () => ({
-      isFeeModalOpen,
-      openFeeModal,
-      closeFeeModal,
       priorityFee,
       setPriorityFee,
       solRate: solRate ?? undefined,
@@ -53,9 +47,6 @@ export const RootProvider = ({ children }: PropsWithChildren) => {
       activeRpc,
     }),
     [
-      isFeeModalOpen,
-      openFeeModal,
-      closeFeeModal,
       priorityFee,
       setPriorityFee,
       solRate,

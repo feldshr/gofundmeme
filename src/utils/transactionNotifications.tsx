@@ -1,13 +1,15 @@
 import { Anchor } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX } from "@tabler/icons-react";
-import type { SOL_EXPLORERS } from "../constants";
+import type { Connection } from "@solana/web3.js";
+import type { ExplorerKey } from "../constants";
 import { getExplorerLink, walletAddressToShorten } from "../utils";
 import { waitForTransaction } from "../solana/utils";
 
 export const showTransactionState = async (
   signature: string,
-  explorerKey: keyof typeof SOL_EXPLORERS,
+  explorerKey: ExplorerKey,
+  connection: Connection,
   confirmationStatus: "processed" | "confirmed" | "finalized" = "confirmed",
 ) => {
   if (typeof signature !== "string") return;
@@ -29,7 +31,7 @@ export const showTransactionState = async (
   });
 
   try {
-    await waitForTransaction(signature, confirmationStatus);
+    await waitForTransaction(signature, connection, confirmationStatus);
     notifications.update({
       id: notificationId,
       color: "green",

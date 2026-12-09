@@ -1,41 +1,45 @@
-import { useState } from "react";
-import {
-  useStaking,
-  type StakerRecord,
-} from "../context/StakingContext";
+import { getClaimInstruction, getUnstakeInstruction } from "../../../solana";
+import { useStaking, type StakerRecord } from "../context/StakingContext";
+import { useStakingTransaction } from "./useStakingTransaction";
+import { isClaimCooldownActive } from "../utils";
 
+/** Claim and unstake for one staking record, each with its own pending state. */
 export const useStakingRecordActions = (record: StakerRecord) => {
-  const { handleClaim, handleUnstake } = useStaking();
+  const { stakingInfo } = useStaking();
+  // Mint addresses as read on-chain; the instruction builders fall back to
+  // the known constants while pool data is still loading.
+  const gfmMintAddress = stakingInfo?.gfmToken.address;
+  const sgfmMintAddress = stakingInfo?.sgfmMintAddress;
 
-  const [isClaiming, setIsClaiming] = useState(false);
-  const [isUnstaking, setIsUnstaking] = useState(false);
+  const claimTx = useStakingTransaction("Claim failed");
+  const unstakeTx = useStakingTransaction("Unstake failed");
 
-  const claim = async () => {
-    setIsClaiming(true);
-    try {
-      await handleClaim(record);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsClaiming(false);
-    }
-  };
+  const claim = () =>
+    claimTx.mutate(async (context) => {
+      if (isClaimCooldownActive(record.lastClaimedTimestamp)) {
+        throw new Error("You must wait 1 minute between claims");
+      }
+      return getClaimInstruction({
+        ...context,
+        record: record.record,
+        gfmMintAddress,
+      });
+    });
 
-  const unstake = async () => {
-    setIsUnstaking(true);
-    try {
-      await handleUnstake(record);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsUnstaking(false);
-    }
-  };
+  const unstake = () =>
+    unstakeTx.mutate((context) =>
+      getUnstakeInstruction({
+        ...context,
+        record: record.record,
+        gfmMintAddress,
+        sgfmMintAddress,
+      }),
+    );
 
   return {
     claim,
     unstake,
-    isClaiming,
-    isUnstaking,
+    isClaiming: claimTx.isPending,
+    isUnstaking: unstakeTx.isPending,
   };
 };

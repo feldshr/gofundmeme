@@ -1,6 +1,6 @@
 export type RpcType = "public" | "custom";
 
-export { PUBLIC_RPC_URL, RPC_ENDPOINT_URL } from "../solana/constants";
+export { PUBLIC_RPC_URL } from "../solana/constants";
 
 export const RPC_SELECT_DATA = [
   {

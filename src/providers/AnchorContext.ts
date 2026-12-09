@@ -2,7 +2,8 @@ import { createContext, useContext } from "react";
 import type { AnchorProvider as Provider } from "@coral-xyz/anchor";
 
 export type AnchorContextType = {
-  anchorProvider: Provider | null;
+  /** Always set; read-only until a wallet connects. */
+  anchorProvider: Provider;
 };
 
 export const AnchorContext = createContext<AnchorContextType | null>(null);

@@ -9,38 +9,39 @@ import {
   ThemeIcon,
 } from "@mantine/core";
 import { IconWallet } from "@tabler/icons-react";
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useMemo } from "react";
 import { useAnchorProvider, useRoot } from "../../../providers/hooks";
-import { useWallet } from "@solana/wallet-adapter-react";
 import {
-  getStakerStakeAccounts,
-  getBalance,
+  getCreateStakerAccountInstruction,
+  GFM_DECIMALS,
   GFM_PUBLIC_KEY,
   sGFM_PUBLIC_KEY,
-  GFM_DECIMALS,
 } from "../../../solana";
-import useCreateAccount from "../hooks/useCreateAccount";
+import {
+  getStakingAccountOptions,
+  getTokenBalanceOptions,
+} from "../../../query/queryOptions";
+import ConnectWalletButton from "../../ConnectWalletButton";
 import StakingRecords from "../StakingRecords/StakingRecords";
 import StakeForm from "../StakeForm/StakeForm";
-import { useCallback, useMemo, useTransition } from "react";
-import { notifyError } from "../../../utils/notifyError";
-import { showTransactionState } from "../../../utils/transactionNotifications";
-import ConnectWalletButton from "../../ConnectWalletButton";
 import CreateAccountPanel from "./CreateAccountPanel";
 import StakingAccountError from "./StakingAccountError";
 import AccountSummary from "./AccountSummary";
+import panelClasses from "./Panel.module.css";
 import { useStaking } from "../context/StakingContext";
+import { useStakingTransaction } from "../hooks/useStakingTransaction";
 import { calculateRecordClaimableRewards } from "../utils";
 
 const StakingAccount = () => {
-  const [isTransitionPending, startTransition] = useTransition();
-  const { explorer, gfmRate, solRate } = useRoot();
+  const { gfmRate, solRate } = useRoot();
   const { stakingInfo } = useStaking();
-  const queryClient = useQueryClient();
   const { publicKey } = useWallet();
+  const { connection } = useConnection();
   const { anchorProvider } = useAnchorProvider();
-  const { mutateAsync: createAccount, isPending: createAccountLoading } =
-    useCreateAccount();
+  const { mutate: sendCreateAccount, isPending: createAccountLoading } =
+    useStakingTransaction("Account Initialization Failed");
 
   const {
     isPending: stakingAccountLoading,
@@ -48,55 +49,14 @@ const StakingAccount = () => {
     isRefetching: stakingAccountRefetching,
     data: stakingAccount,
     refetch: refetchStakingAccount,
-  } = useQuery(
-    queryOptions({
-      queryKey: ["staking-account", publicKey?.toString()],
-      queryFn: () => {
-        if (!anchorProvider || !publicKey) return;
-        return getStakerStakeAccounts({
-          provider: anchorProvider,
-          staker: publicKey,
-          gfmMintAddress: GFM_PUBLIC_KEY,
-          decimals: GFM_DECIMALS,
-        });
-      },
-      staleTime: 5 * 60 * 1000,
-      enabled: !!anchorProvider && !!publicKey,
-    }),
-  );
+  } = useQuery(getStakingAccountOptions(anchorProvider, publicKey));
 
   const { data: availableBalance } = useQuery(
-    queryOptions({
-      queryKey: ["available-staking-balance", publicKey?.toString()],
-      queryFn: () => {
-        if (!anchorProvider || !publicKey) return;
-        return getBalance({
-          connection: anchorProvider.connection,
-          mintAddress: GFM_PUBLIC_KEY,
-          walletAddress: publicKey,
-          decimals: GFM_DECIMALS,
-        });
-      },
-      staleTime: 5 * 60 * 1000,
-      enabled: !!anchorProvider && !!publicKey,
-    }),
+    getTokenBalanceOptions(connection, publicKey, GFM_PUBLIC_KEY, GFM_DECIMALS),
   );
 
   const { data: stakedBalance } = useQuery(
-    queryOptions({
-      queryKey: ["staked-balance", publicKey?.toString()],
-      queryFn: () => {
-        if (!anchorProvider || !publicKey) return;
-        return getBalance({
-          connection: anchorProvider.connection,
-          mintAddress: sGFM_PUBLIC_KEY,
-          walletAddress: publicKey,
-          decimals: GFM_DECIMALS,
-        });
-      },
-      staleTime: 5 * 60 * 1000,
-      enabled: !!anchorProvider && !!publicKey,
-    }),
+    getTokenBalanceOptions(connection, publicKey, sGFM_PUBLIC_KEY, GFM_DECIMALS),
   );
 
   const totalClaimableRewards = useMemo(() => {
@@ -124,36 +84,8 @@ const StakingAccount = () => {
     return (stakedBalance / stakingInfo.totalStakedTokens) * 100;
   }, [stakedBalance, stakingInfo?.totalStakedTokens]);
 
-  const handleCreateAccount = useCallback(async () => {
-    try {
-      const signature = await createAccount();
-      await showTransactionState(signature, explorer);
-      startTransition(() => {
-        queryClient.invalidateQueries({
-          queryKey: ["staking-account", publicKey?.toString()],
-          exact: false,
-          refetchType: "active",
-        });
-        queryClient.invalidateQueries({
-          queryKey: ["available-staking-balance", publicKey?.toString()],
-          exact: false,
-          refetchType: "active",
-        });
-        queryClient.invalidateQueries({
-          queryKey: ["staking"],
-          exact: false,
-          refetchType: "active",
-        });
-        queryClient.invalidateQueries({
-          queryKey: ["solana-balance", publicKey?.toString()],
-          exact: true,
-          refetchType: "active",
-        });
-      });
-    } catch (e) {
-      notifyError(e, "Account Initialization Failed");
-    }
-  }, [createAccount, explorer, queryClient, publicKey]);
+  const handleCreateAccount = () =>
+    sendCreateAccount((context) => getCreateStakerAccountInstruction(context));
 
   if (!publicKey) {
     return (
@@ -162,12 +94,8 @@ const StakingAccount = () => {
         p={{ base: "lg", sm: "xl" }}
         radius="lg"
         shadow="sm"
-        style={{
-          background: "light-dark(#ffffff, #14151a)",
-          borderColor:
-            "light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5))",
-          textAlign: "center",
-        }}
+        className={panelClasses.panel}
+        ta="center"
       >
         <Stack align="center" gap="md" maw={440} mx="auto">
           <ThemeIcon size={56} radius="xl" variant="light" color="teal">
@@ -214,7 +142,7 @@ const StakingAccount = () => {
     return (
       <CreateAccountPanel
         onCreate={handleCreateAccount}
-        loading={createAccountLoading || isTransitionPending}
+        loading={createAccountLoading}
       />
     );
   }

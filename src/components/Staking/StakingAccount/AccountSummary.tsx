@@ -13,6 +13,7 @@ import stakedTokenImage from "../../../assets/sGFM.png";
 import { IconShieldCheck } from "@tabler/icons-react";
 import SolanaLogo from "../../img/SolanaLogo";
 import classes from "./AccountSummary.module.css";
+import { formatNumber, formatCompact } from "../../../utils/format";
 
 type AccountSummaryProps = {
   availableBalance?: number;
@@ -88,11 +89,7 @@ const AccountSummary = ({
                   Available to Stake
                 </Text>
                 <Text fw={700} fz={20} lh={1.2} mt={2}>
-                  {availableBalance.toLocaleString("en-US", {
-                    maximumFractionDigits: 2,
-                    notation: "compact",
-                    compactDisplay: "short",
-                  })}{" "}
+                  {formatCompact(availableBalance)}{" "}
                   <Text component="span" fz="xs" fw={700} c="dimmed">
                     $GFM
                   </Text>
@@ -100,9 +97,7 @@ const AccountSummary = ({
                 {!!availableUsd && (
                   <Text size="xs" c="dimmed" mt={1} lh={1.2}>
                     ~$
-                    {availableUsd.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
-                    })}{" "}
+                    {formatNumber(availableUsd)}{" "}
                     USD
                   </Text>
                 )}
@@ -123,11 +118,7 @@ const AccountSummary = ({
                   Active Staked
                 </Text>
                 <Text fw={700} fz={20} lh={1.2} mt={2}>
-                  {stakedBalance.toLocaleString("en-US", {
-                    maximumFractionDigits: 2,
-                    notation: "compact",
-                    compactDisplay: "short",
-                  })}{" "}
+                  {formatCompact(stakedBalance)}{" "}
                   <Text component="span" fz="xs" fw={700} c="dimmed">
                     $sGFM
                   </Text>
@@ -135,9 +126,7 @@ const AccountSummary = ({
                 {!!stakedBalanceUsd && (
                   <Text size="xs" c="dimmed" mt={1} lh={1.2}>
                     ~$
-                    {stakedBalanceUsd.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
-                    })}{" "}
+                    {formatNumber(stakedBalanceUsd)}{" "}
                     USD
                   </Text>
                 )}
@@ -170,9 +159,7 @@ const AccountSummary = ({
                   mt={2}
                   c={claimableRewards > 0 ? "teal" : undefined}
                 >
-                  {claimableRewards.toLocaleString("en-US", {
-                    maximumFractionDigits: 4,
-                  })}{" "}
+                  {formatNumber(claimableRewards, 4)}{" "}
                   <Text component="span" fz="xs" fw={700} c="dimmed">
                     SOL
                   </Text>
@@ -180,9 +167,7 @@ const AccountSummary = ({
                 {!!claimableUsd && (
                   <Text size="xs" c="dimmed" mt={1} lh={1.2}>
                     ~$
-                    {claimableUsd.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
-                    })}{" "}
+                    {formatNumber(claimableUsd)}{" "}
                     USD
                   </Text>
                 )}
@@ -203,9 +188,7 @@ const AccountSummary = ({
                   Lifetime Claimed
                 </Text>
                 <Text fw={700} fz={20} lh={1.2} mt={2}>
-                  {claimedRewards.toLocaleString("en-US", {
-                    maximumFractionDigits: 4,
-                  })}{" "}
+                  {formatNumber(claimedRewards, 4)}{" "}
                   <Text component="span" fz="xs" fw={700} c="dimmed">
                     SOL
                   </Text>
@@ -213,9 +196,7 @@ const AccountSummary = ({
                 {!!claimedUsd && (
                   <Text size="xs" c="dimmed" mt={1} lh={1.2}>
                     ~$
-                    {claimedUsd.toLocaleString("en-US", {
-                      maximumFractionDigits: 2,
-                    })}{" "}
+                    {formatNumber(claimedUsd)}{" "}
                     USD
                   </Text>
                 )}

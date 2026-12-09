@@ -1,59 +1,41 @@
 import { type PropsWithChildren, useMemo } from "react";
 import { AnchorProvider as Provider } from "@coral-xyz/anchor";
 import {
+  type AnchorWallet,
   useAnchorWallet,
   useConnection,
-  useWallet,
 } from "@solana/wallet-adapter-react";
+import { PublicKey } from "@solana/web3.js";
 import { COMMITMENT } from "../solana";
 import { AnchorContext } from "./AnchorContext";
 
+/**
+ * Placeholder used before a wallet connects, so read-only program calls
+ * (fetching accounts) work. Transactions are sent through the wallet adapter,
+ * never through this provider, so signing here is a programming error.
+ */
+const readOnlyWallet: AnchorWallet = {
+  publicKey: PublicKey.default,
+  signTransaction: () => Promise.reject(new Error("Wallet not connected")),
+  signAllTransactions: () => Promise.reject(new Error("Wallet not connected")),
+};
+
 export const AnchorProvider = ({ children }: PropsWithChildren) => {
   const anchorWallet = useAnchorWallet();
-  const wallet = useWallet();
   const { connection } = useConnection();
 
-  const anchorProvider = useMemo(() => {
-    if (
-      wallet.connected &&
-      wallet.signTransaction &&
-      wallet.signAllTransactions &&
-      wallet.publicKey
-    ) {
-      const w = {
-        publicKey: wallet.publicKey,
-        signTransaction: wallet.signTransaction,
-        signAllTransactions: wallet.signAllTransactions,
-      };
-      return new Provider(connection, w, {
-        preflightCommitment: "singleGossip",
+  const value = useMemo(
+    () => ({
+      anchorProvider: new Provider(connection, anchorWallet ?? readOnlyWallet, {
+        preflightCommitment: COMMITMENT,
         commitment: COMMITMENT,
-      });
-    } else if (anchorWallet) {
-      return new Provider(connection, anchorWallet, {
-        preflightCommitment: "singleGossip",
-        commitment: COMMITMENT,
-      });
-    }
-    return new Provider(connection, null!, {
-      preflightCommitment: "singleGossip",
-      commitment: COMMITMENT,
-    });
-  }, [
-    wallet.connected,
-    wallet.signTransaction,
-    wallet.signAllTransactions,
-    wallet.publicKey,
-    anchorWallet,
-    connection,
-  ]);
-
-  const value = useMemo(() => ({ anchorProvider }), [anchorProvider]);
+      }),
+    }),
+    [connection, anchorWallet],
+  );
 
   return (
-    <AnchorContext.Provider value={value}>
-      {children}
-    </AnchorContext.Provider>
+    <AnchorContext.Provider value={value}>{children}</AnchorContext.Provider>
   );
 };
 

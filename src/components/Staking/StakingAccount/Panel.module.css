@@ -1,0 +1,10 @@
+/* Centered card used for the connect / create account / error states. */
+.panel {
+  background: light-dark(#ffffff, #14151a);
+  border-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+}
+
+.feature {
+  border-radius: 8px;
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
