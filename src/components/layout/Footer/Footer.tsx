@@ -30,7 +30,12 @@ const Footer = () => {
             transitionProps={{ transition: "fade-up" }}
           >
             <Menu.Target>
-              <ActionIcon size="lg" color="gray" variant="subtle">
+              <ActionIcon
+                size="lg"
+                color="gray"
+                variant="subtle"
+                aria-label="Documentation"
+              >
                 <GitBook />
               </ActionIcon>
             </Menu.Target>
@@ -38,6 +43,7 @@ const Footer = () => {
               <Menu.Item
                 component="a"
                 target="_blank"
+                rel="noopener noreferrer"
                 href="https://docs.gofundmeme.io/"
                 rightSection={<IconExternalLink size={14} stroke={1.5} />}
               >
@@ -46,6 +52,7 @@ const Footer = () => {
               <Menu.Item
                 component="a"
                 target="_blank"
+                rel="noopener noreferrer"
                 href="https://tinyurl.com/gfm-creator-guide"
                 rightSection={<IconExternalLink size={14} stroke={1.5} />}
               >
@@ -60,6 +67,8 @@ const Footer = () => {
             component="a"
             href="https://x.com/GoFundMemes"
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GoFundMeme on X"
           >
             <IconBrandX
               style={{ width: rem(18), height: rem(18) }}
@@ -73,6 +82,8 @@ const Footer = () => {
             component="a"
             href="https://t.me/gofundmeme"
             target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GoFundMeme on Telegram"
           >
             <IconBrandTelegram
               style={{ width: rem(18), height: rem(18) }}

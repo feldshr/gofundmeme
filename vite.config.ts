@@ -10,21 +10,18 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      devOptions: {
-        enabled: true,
-      },
       workbox: {
         clientsClaim: true,
         skipWaiting: true,
-        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 4MB
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024, // 10 MB
       },
       injectRegister: "auto",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "logo.svg"],
+      includeAssets: ["favicon.ico", "apple-touch-icon-180x180.png", "logo.svg"],
       manifest: {
         name: "GoFundMeme",
         short_name: "GFM",
         description: "GoFundMeme",
-        theme_color: "#eee",
+        theme_color: "#121216",
         background_color: "#121216",
         icons: [
           {

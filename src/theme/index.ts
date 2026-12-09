@@ -1,7 +1,7 @@
 import { createTheme, Tooltip } from "@mantine/core";
 
 export const theme = createTheme({
-  fontFamily: "Fredoka, serif",
+  fontFamily: "Fredoka, sans-serif",
   black: "#000",
   colors: {
     dark: [

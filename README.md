@@ -13,7 +13,7 @@ An open-source, decentralized web interface for the **GoFundMeme ($GFM)** protoc
 - **Public RPC by Default**: Out of the box, connected to **PublicNode** (`https://solana.publicnode.com`, powered by Allnodes) with full CORS support.
 - **Custom RPC Support**: Easily enter your own private RPC endpoint directly in the in-app settings (recommended: [Helius](https://helius.dev/)).
 - **Priority Fee Control**: Adjust compute unit priority fees (in SOL) in settings to boost transaction speeds during network congestion.
-- **Solana Explorer Selector**: Switch between Solscan, Solana Explorer, and SolanaFM.
+- **Solana Explorer Selector**: Switch between Orb, Solscan, Solana Explorer, and SolanaFM.
 - **Non-Custodial & Secure**: Connect your wallet (Phantom, Solflare, Coinbase, Ledger, etc.). Your private keys never leave your browser.
 - **Modern UI / UX**: Built with React 19, and Mantine 8 with Dark / Light / Auto themes.
 
@@ -34,7 +34,7 @@ An open-source, decentralized web interface for the **GoFundMeme ($GFM)** protoc
 
 ### 1. Requirements
 
-- [Node.js](https://nodejs.org/) (v18 or newer recommended)
+- [Node.js](https://nodejs.org/) (v22 or newer)
 - `npm`, `pnpm`, or `yarn`
 
 ### 2. Installation & Run
