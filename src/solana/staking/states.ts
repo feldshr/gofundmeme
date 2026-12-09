@@ -167,85 +167,88 @@ export const getStakerStakeAccounts = async ({
     program.programId,
   );
 
-  try {
-    const { currentRecord, claimedRewards } =
-      await program.account.gfmStakerAccountManager.fetch(stakerAccountManager);
+  // `null` means the staker has no account yet. Any other failure (RPC rate
+  // limit, timeout, network) is thrown so the UI can show an error state
+  // instead of offering to create an account that already exists.
+  const manager =
+    await program.account.gfmStakerAccountManager.fetchNullable(
+      stakerAccountManager,
+    );
+  if (!manager) return null;
 
-    const userStakeAccounts: PublicKey[] = [];
-    for (let index = 0; index < currentRecord; index++) {
-      userStakeAccounts.push(
-        getProgramStakingNetworkUserAccount(
-          gfmMintAddress,
-          staker,
-          index,
-          program.programId,
-        ),
-      );
-    }
+  const { currentRecord, claimedRewards } = manager;
 
-    // Chunk into batches of 100 to stay within Solana RPC getMultipleAccounts limit
-    const CHUNK_SIZE = 100;
-    const chunks: PublicKey[][] = [];
-    for (let i = 0; i < userStakeAccounts.length; i += CHUNK_SIZE) {
-      chunks.push(userStakeAccounts.slice(i, i + CHUNK_SIZE));
-    }
-
-    const fetchedBatches = await Promise.all(
-      chunks.map((chunk) =>
-        program.account.gfmStakerAccount.fetchMultiple(chunk),
+  const userStakeAccounts: PublicKey[] = [];
+  for (let index = 0; index < currentRecord; index++) {
+    userStakeAccounts.push(
+      getProgramStakingNetworkUserAccount(
+        gfmMintAddress,
+        staker,
+        index,
+        program.programId,
       ),
     );
-    const resp = fetchedBatches.flat();
+  }
 
-    const records: {
-      record: number;
-      claimedRewards: number;
-      stakingTimestamp: Date;
-      lastClaimedTimestamp: Date;
-      userStakedTokens: number;
-      userCumulativeRewardsPerToken: number;
-      userAccumulatedRewards: number;
-    }[] = [];
+  // Chunk into batches of 100 to stay within Solana RPC getMultipleAccounts limit
+  const CHUNK_SIZE = 100;
+  const chunks: PublicKey[][] = [];
+  for (let i = 0; i < userStakeAccounts.length; i += CHUNK_SIZE) {
+    chunks.push(userStakeAccounts.slice(i, i + CHUNK_SIZE));
+  }
 
-    resp?.forEach((item) => {
-      if (!item) return;
+  const fetchedBatches = await Promise.all(
+    chunks.map((chunk) =>
+      program.account.gfmStakerAccount.fetchMultiple(chunk),
+    ),
+  );
+  const resp = fetchedBatches.flat();
 
-      const {
-        record,
-        claimedRewards: itemClaimedRewards,
-        stakingTimestamp,
-        lastClaimedTimestamp,
-        userStakedTokens,
-        userCumulativeRewardsPerToken,
-        userAccumulatedRewards,
-      } = item;
+  const records: {
+    record: number;
+    claimedRewards: number;
+    stakingTimestamp: Date;
+    lastClaimedTimestamp: Date;
+    userStakedTokens: number;
+    userCumulativeRewardsPerToken: number;
+    userAccumulatedRewards: number;
+  }[] = [];
 
-      records.push({
-        record,
-        claimedRewards: adjustDecimals(
-          itemClaimedRewards.div(REWARDS_SCALE_FACTOR),
-          decimals,
-        ),
-        stakingTimestamp: new Date(stakingTimestamp.toNumber() * 1000),
-        lastClaimedTimestamp: new Date(lastClaimedTimestamp.toNumber() * 1000),
-        userStakedTokens: adjustDecimals(
-          new BN(userStakedTokens.toString()),
-          decimals,
-        ),
-        userCumulativeRewardsPerToken: userCumulativeRewardsPerToken.toNumber(),
-        userAccumulatedRewards: userAccumulatedRewards.toNumber(),
-      });
-    });
+  resp?.forEach((item) => {
+    if (!item) return;
 
-    return {
+    const {
+      record,
+      claimedRewards: itemClaimedRewards,
+      stakingTimestamp,
+      lastClaimedTimestamp,
+      userStakedTokens,
+      userCumulativeRewardsPerToken,
+      userAccumulatedRewards,
+    } = item;
+
+    records.push({
+      record,
       claimedRewards: adjustDecimals(
-        claimedRewards.div(REWARDS_SCALE_FACTOR),
+        itemClaimedRewards.div(REWARDS_SCALE_FACTOR),
         decimals,
       ),
-      records,
-    };
-  } catch (error) {
-    console.error("Failed to fetch staker stake accounts:", error);
-    return null;
-  }
+      stakingTimestamp: new Date(stakingTimestamp.toNumber() * 1000),
+      lastClaimedTimestamp: new Date(lastClaimedTimestamp.toNumber() * 1000),
+      userStakedTokens: adjustDecimals(
+        new BN(userStakedTokens.toString()),
+        decimals,
+      ),
+      userCumulativeRewardsPerToken: userCumulativeRewardsPerToken.toNumber(),
+      userAccumulatedRewards: userAccumulatedRewards.toNumber(),
+    });
+  });
+
+  return {
+    claimedRewards: adjustDecimals(
+      claimedRewards.div(REWARDS_SCALE_FACTOR),
+      decimals,
+    ),
+    records,
+  };
 };

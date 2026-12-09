@@ -8,7 +8,7 @@ import {
   Text,
   ThemeIcon,
 } from "@mantine/core";
-import { IconWallet, IconX } from "@tabler/icons-react";
+import { IconWallet } from "@tabler/icons-react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAnchorProvider, useRoot } from "../../../providers/hooks";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -20,13 +20,14 @@ import {
   GFM_DECIMALS,
 } from "../../../solana";
 import useCreateAccount from "../hooks/useCreateAccount";
-import { notifications } from "@mantine/notifications";
 import StakingRecords from "../StakingRecords/StakingRecords";
 import StakeForm from "../StakeForm/StakeForm";
 import { useCallback, useMemo, useTransition } from "react";
+import { notifyError } from "../../../utils/notifyError";
 import { showTransactionState } from "../../../utils/transactionNotifications";
 import ConnectWalletButton from "../../ConnectWalletButton";
 import CreateAccountPanel from "./CreateAccountPanel";
+import StakingAccountError from "./StakingAccountError";
 import AccountSummary from "./AccountSummary";
 import { useStaking } from "../context/StakingContext";
 import { calculateRecordClaimableRewards } from "../utils";
@@ -41,7 +42,13 @@ const StakingAccount = () => {
   const { mutateAsync: createAccount, isPending: createAccountLoading } =
     useCreateAccount();
 
-  const { isPending: stakingAccountLoading, data: stakingAccount } = useQuery(
+  const {
+    isPending: stakingAccountLoading,
+    isError: stakingAccountError,
+    isRefetching: stakingAccountRefetching,
+    data: stakingAccount,
+    refetch: refetchStakingAccount,
+  } = useQuery(
     queryOptions({
       queryKey: ["staking-account", publicKey?.toString()],
       queryFn: () => {
@@ -144,14 +151,7 @@ const StakingAccount = () => {
         });
       });
     } catch (e) {
-      notifications.show({
-        color: "red",
-        withBorder: true,
-        title: "Account Initialization Failed",
-        message: e instanceof Error ? e.message : "Something went wrong",
-        icon: <IconX />,
-      });
-      console.error(e);
+      notifyError(e, "Account Initialization Failed");
     }
   }, [createAccount, explorer, queryClient, publicKey]);
 
@@ -198,6 +198,15 @@ const StakingAccount = () => {
           <Skeleton height={280} radius="lg" />
         </Grid.Col>
       </Grid>
+    );
+  }
+
+  if (stakingAccountError) {
+    return (
+      <StakingAccountError
+        onRetry={() => refetchStakingAccount()}
+        loading={stakingAccountRefetching}
+      />
     );
   }
 

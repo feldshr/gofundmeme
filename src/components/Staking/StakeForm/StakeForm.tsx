@@ -7,20 +7,24 @@ import {
   Group,
   NumberInput,
   Text,
+  UnstyledButton,
 } from "@mantine/core";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { IconArrowRight, IconSparkles, IconX } from "@tabler/icons-react";
+import { IconArrowRight, IconSparkles } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAnchorProvider, useRoot } from "../../../providers/hooks";
 import { isInRange, useForm } from "@mantine/form";
-import { notifications } from "@mantine/notifications";
 import useStake from "../hooks/useStake";
 import tokenImage from "../../../assets/GFM.png";
 import stakedTokenImage from "../../../assets/sGFM.png";
+import { notifyError } from "../../../utils/notifyError";
 import { showTransactionState } from "../../../utils/transactionNotifications";
 import { GFM_PUBLIC_KEY, sGFM_PUBLIC_KEY, GFM_DECIMALS } from "../../../solana";
 import classes from "./StakeForm.module.css";
 import { useMemo } from "react";
+
+/** Smallest stakeable amount: one base unit of $GFM. */
+const MIN_STAKE_AMOUNT = 10 ** -GFM_DECIMALS;
 
 type FormType = {
   amount: number | string;
@@ -39,9 +43,9 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
     },
     validate: {
       amount: isInRange(
-        { min: 0.000000001, max: availableBalance || 0 },
+        { min: MIN_STAKE_AMOUNT, max: availableBalance || 0 },
         availableBalance > 0
-          ? `Amount must be between 0.01 and ${availableBalance}`
+          ? `Amount must be between ${MIN_STAKE_AMOUNT} and ${availableBalance}`
           : "Insufficient $GFM balance in wallet",
       ),
     },
@@ -114,15 +118,7 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
       });
       form.setFieldValue("amount", "");
     } catch (e) {
-      notifications.show({
-        color: "red",
-        withBorder: true,
-        title: "Transaction Failed",
-        message:
-          e instanceof Error ? e.message : "Something went wrong while staking",
-        icon: <IconX />,
-      });
-      console.error(e);
+      notifyError(e, "Transaction Failed");
     }
   };
 
@@ -146,18 +142,18 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
             <Text size="xs" c="dimmed">
               Wallet:
             </Text>
-            <Text
-              size="xs"
+            <UnstyledButton
+              fz="xs"
               fw={700}
-              style={{ cursor: availableBalance > 0 ? "pointer" : "default" }}
+              disabled={availableBalance <= 0}
               onClick={() => handlePercentage(1)}
-              title="Click to use max balance"
+              title="Use max balance"
             >
               {availableBalance.toLocaleString("en-US", {
                 maximumFractionDigits: 2,
               })}{" "}
               GFM
-            </Text>
+            </UnstyledButton>
           </Group>
         </Group>
 
@@ -168,7 +164,7 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
               <NumberInput
                 variant="unstyled"
                 allowNegative={false}
-                decimalScale={9}
+                decimalScale={GFM_DECIMALS}
                 thousandSeparator=","
                 placeholder="0.00"
                 hideControls

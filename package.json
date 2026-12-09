@@ -11,9 +11,10 @@
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.29.0",
-    "@mantine/core": "^8.3.6",
-    "@mantine/form": "^8.3.6",
-    "@mantine/notifications": "^8.3.6",
+    "@mantine/core": "^8.3.18",
+    "@mantine/form": "^8.3.18",
+    "@mantine/hooks": "^8.3.18",
+    "@mantine/notifications": "^8.3.18",
     "@solana/spl-token": "^0.4.14",
     "@solana/wallet-adapter-base": "^0.9.27",
     "@solana/wallet-adapter-react": "^0.15.39",

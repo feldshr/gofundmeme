@@ -4,16 +4,15 @@ import {
   type PropsWithChildren,
 } from "react";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { notifications } from "@mantine/notifications";
-import { IconX } from "@tabler/icons-react";
 import { useWallet } from "@solana/wallet-adapter-react";
-import dayjs from "dayjs";
 import { GFM_PUBLIC_KEY, sGFM_PUBLIC_KEY } from "../../../solana/constants";
 import { getStaking } from "../../../solana/staking";
 import { useAnchorProvider, useRoot } from "../../../providers/hooks";
 import useSyncNetwork from "../hooks/useSyncNetwork";
 import useClaim from "../hooks/useClaim";
 import useUnstake from "../hooks/useUnstake";
+import { isClaimCooldownActive } from "../utils";
+import { notifyError } from "../../../utils/notifyError";
 import { showTransactionState } from "../../../utils/transactionNotifications";
 import {
   StakingContext,
@@ -81,14 +80,7 @@ export const StakingProvider = ({ children }: PropsWithChildren) => {
       await showTransactionState(signature, explorer);
       refreshAllData();
     } catch (e) {
-      notifications.show({
-        color: "red",
-        withBorder: true,
-        title: "Error",
-        message: e instanceof Error ? e.message : "Something went wrong",
-        icon: <IconX />,
-      });
-      console.error(e);
+      notifyError(e);
     }
   }, [stakingInfo, syncNetwork, explorer, refreshAllData]);
 
@@ -96,9 +88,7 @@ export const StakingProvider = ({ children }: PropsWithChildren) => {
     async (record: StakerRecord) => {
       if (!record) return;
       try {
-        if (
-          dayjs().isBefore(dayjs(record?.lastClaimedTimestamp).add(1, "minutes"))
-        ) {
+        if (isClaimCooldownActive(record.lastClaimedTimestamp)) {
           throw new Error("You must wait 1 minute between claims");
         }
         const signature = await claim({
@@ -108,14 +98,7 @@ export const StakingProvider = ({ children }: PropsWithChildren) => {
         await showTransactionState(signature, explorer);
         refreshAllData();
       } catch (e) {
-        notifications.show({
-          color: "red",
-          withBorder: true,
-          title: "Error",
-          message: e instanceof Error ? e.message : "Something went wrong",
-          icon: <IconX />,
-        });
-        console.error(e);
+        notifyError(e);
       }
     },
     [stakingInfo, claim, explorer, refreshAllData],
@@ -133,14 +116,7 @@ export const StakingProvider = ({ children }: PropsWithChildren) => {
         await showTransactionState(signature, explorer);
         refreshAllData();
       } catch (e) {
-        notifications.show({
-          color: "red",
-          withBorder: true,
-          title: "Error",
-          message: e instanceof Error ? e.message : "Something went wrong",
-          icon: <IconX />,
-        });
-        console.error(e);
+        notifyError(e);
       }
     },
     [stakingInfo, unstake, explorer, refreshAllData],

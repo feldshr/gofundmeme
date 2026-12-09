@@ -41,9 +41,12 @@ export const calculateTimeRemaining = (
   return { months, days, hours, minutes, seconds };
 };
 
-export function getUnlockInfo(stakeDate: Date): UnlockInfo {
+export function getUnlockInfo(
+  stakeDate: Date,
+  nowMs: number = Date.now(),
+): UnlockInfo {
   // Текущий момент и момент начала стейка с использованием dayjs
-  const now = dayjs();
+  const now = dayjs(nowMs);
   const start = dayjs(stakeDate);
 
   // Общее прошедшее время с момента стейка (в миллисекундах)

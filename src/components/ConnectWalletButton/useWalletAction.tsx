@@ -6,6 +6,7 @@ import {
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { notifications } from "@mantine/notifications";
 import { IconWalletOff } from "@tabler/icons-react";
+import { isUserRejection } from "../../utils/notifyError";
 
 export interface UseWalletActionOptions {
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -44,6 +45,8 @@ export function useWalletAction(options: UseWalletActionOptions = {}) {
       } catch (error) {
         if (error instanceof WalletNotSelectedError) {
           setVisible(true);
+        } else if (isUserRejection(error)) {
+          // The user closed the wallet prompt: nothing to report.
         } else {
           console.error(error);
           options.onError?.(error);

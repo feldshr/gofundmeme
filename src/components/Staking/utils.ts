@@ -20,9 +20,12 @@ export const calculateRecordClaimableRewards = (
 /**
  * Provides human-readable unlock timing info for a staking record
  */
-export const getRecordUnlockDetails = (stakeDate: Date) => {
-  const unlock = getUnlockInfo(stakeDate);
-  const now = dayjs();
+export const getRecordUnlockDetails = (
+  stakeDate: Date,
+  nowMs: number = Date.now(),
+) => {
+  const unlock = getUnlockInfo(stakeDate, nowMs);
+  const now = dayjs(nowMs);
   const target = dayjs(unlock.date);
 
   const diffHoursTotal = Math.max(0, target.diff(now, "hour"));
@@ -48,3 +51,13 @@ export const getRecordUnlockDetails = (stakeDate: Date) => {
   };
 };
 
+
+/** Minimum delay between two claims of the same record, enforced on-chain. */
+export const CLAIM_COOLDOWN_MS = 60_000;
+
+export const isClaimCooldownActive = (
+  lastClaimedTimestamp: Date | undefined,
+  nowMs: number = Date.now(),
+) =>
+  !!lastClaimedTimestamp &&
+  nowMs < lastClaimedTimestamp.getTime() + CLAIM_COOLDOWN_MS;

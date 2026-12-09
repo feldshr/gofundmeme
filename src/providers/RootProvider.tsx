@@ -8,14 +8,13 @@ import {
   getGfmUsdRateOptions,
   getSolUsdRateOptions,
 } from "../query/queryOptions";
+import { PUBLIC_RPC_URL } from "../constants";
 import {
-  DEFAULT_PRIORITY_FEE,
-  PUBLIC_RPC_URL,
-  SOL_EXPLORERS,
-  type ExplorerKey,
-  type RpcType,
-} from "../constants";
-import useLocalStorage from "../hooks/useLocalStorage";
+  useCustomRpcSetting,
+  useExplorerSetting,
+  usePriorityFeeSetting,
+  useRpcTypeSetting,
+} from "./settingsStorage";
 import { checkIsValidUrl } from "../utils";
 import { RootContext, type RootContextType } from "./RootContext";
 
@@ -24,16 +23,10 @@ export const RootProvider = ({ children }: PropsWithChildren) => {
   const { data: gfmRate } = useQuery(getGfmUsdRateOptions());
   const [isFeeModalOpen, { open: openFeeModal, close: closeFeeModal }] =
     useDisclosure(false);
-  const [priorityFee, setPriorityFee] = useLocalStorage(
-    "priorityFee",
-    DEFAULT_PRIORITY_FEE,
-  );
-  const [explorer, setExplorer] = useLocalStorage<ExplorerKey>(
-    "explorer",
-    [...Object.keys(SOL_EXPLORERS)][0] as ExplorerKey,
-  );
-  const [rpcType, setRpcType] = useLocalStorage<RpcType>("rpcType", "public");
-  const [customRpc, setCustomRpc] = useLocalStorage<string>("customRpc", "");
+  const [priorityFee, setPriorityFee] = usePriorityFeeSetting();
+  const [explorer, setExplorer] = useExplorerSetting();
+  const [rpcType, setRpcType] = useRpcTypeSetting();
+  const [customRpc, setCustomRpc] = useCustomRpcSetting();
 
   const activeRpc = useMemo(() => {
     if (rpcType === "custom" && customRpc && checkIsValidUrl(customRpc)) {

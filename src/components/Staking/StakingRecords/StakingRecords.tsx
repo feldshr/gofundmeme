@@ -19,6 +19,7 @@ import {
   calculateRecordClaimableRewards,
   getRecordUnlockDetails,
 } from "../utils";
+import { useNow } from "../../../hooks/useNow";
 
 type Props = {
   list: NonNullable<
@@ -29,6 +30,8 @@ type Props = {
 const StakingRecords = ({ list }: Props) => {
   const { stakingInfo } = useStaking();
   const [filter, setFilter] = useState<string>("all");
+  // Unlock status only changes on a scale of hours, so a slow tick is enough.
+  const now = useNow(30_000);
 
   const sorted = useMemo(() => {
     return [...list].sort(
@@ -49,10 +52,10 @@ const StakingRecords = ({ list }: Props) => {
 
   const unlockedCount = useMemo(() => {
     return sorted.filter((record) => {
-      const unlock = getRecordUnlockDetails(record.stakingTimestamp);
+      const unlock = getRecordUnlockDetails(record.stakingTimestamp, now);
       return unlock.unlockAvailable;
     }).length;
-  }, [sorted]);
+  }, [sorted, now]);
 
   const filteredRecords = useMemo(() => {
     if (filter === "claimable") {
@@ -66,12 +69,12 @@ const StakingRecords = ({ list }: Props) => {
     }
     if (filter === "unlocked") {
       return sorted.filter((record) => {
-        const unlock = getRecordUnlockDetails(record.stakingTimestamp);
+        const unlock = getRecordUnlockDetails(record.stakingTimestamp, now);
         return unlock.unlockAvailable;
       });
     }
     return sorted;
-  }, [sorted, filter, stakingInfo?.cumulativeRewardsPerToken]);
+  }, [sorted, filter, stakingInfo?.cumulativeRewardsPerToken, now]);
 
   const filterData = useMemo(() => {
     const data = [{ label: `All (${sorted.length})`, value: "all" }];

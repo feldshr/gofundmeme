@@ -20,7 +20,9 @@ import { DATE_FORMAT } from "../../../solana";
 import {
   calculateRecordClaimableRewards,
   getRecordUnlockDetails,
+  isClaimCooldownActive,
 } from "../utils";
+import { useNow } from "../../../hooks/useNow";
 import classes from "./StakingRecords.module.css";
 import { IconClock, IconLock, IconLockOpen } from "@tabler/icons-react";
 
@@ -34,9 +36,12 @@ const StakingRecordsItem = ({ record }: Props) => {
   const { claim, unstake, isClaiming, isUnstaking } =
     useStakingRecordActions(record);
 
-  const unlock = useMemo(() => {
-    return getRecordUnlockDetails(record.stakingTimestamp);
-  }, [record.stakingTimestamp]);
+  const now = useNow();
+  const unlock = getRecordUnlockDetails(record.stakingTimestamp, now);
+  const cooldownActive = isClaimCooldownActive(
+    record.lastClaimedTimestamp,
+    now,
+  );
 
   const available = useMemo(() => {
     return calculateRecordClaimableRewards(
@@ -60,12 +65,10 @@ const StakingRecordsItem = ({ record }: Props) => {
     return available * solRate;
   }, [available, solRate]);
 
-  const cooldownActive = useMemo(() => {
-    if (!record?.lastClaimedTimestamp) return false;
-    return dayjs().isBefore(
-      dayjs(record.lastClaimedTimestamp).add(1, "minute"),
-    );
-  }, [record?.lastClaimedTimestamp]);
+  // `data-disabled` instead of `disabled`: a disabled <button> gets no mouse
+  // events, so its tooltip (the reason it's disabled) would never show.
+  const unstakeDisabled = !unlock.unlockAvailable || isClaiming;
+  const claimDisabled = available <= 0 || isUnstaking || cooldownActive;
 
   return (
     <Box className={classes.card}>
@@ -217,9 +220,10 @@ const StakingRecordsItem = ({ record }: Props) => {
             variant="light"
             radius="md"
             size="sm"
-            disabled={!unlock.unlockAvailable || isClaiming}
+            data-disabled={unstakeDisabled || undefined}
+            aria-disabled={unstakeDisabled}
             loading={isUnstaking}
-            onClick={unstake}
+            onClick={() => !unstakeDisabled && unstake()}
             fw={600}
           >
             Unstake
@@ -240,9 +244,10 @@ const StakingRecordsItem = ({ record }: Props) => {
             variant={available > 0 ? "filled" : "light"}
             radius="md"
             size="sm"
-            disabled={available <= 0 || isUnstaking || cooldownActive}
+            data-disabled={claimDisabled || undefined}
+            aria-disabled={claimDisabled}
             loading={isClaiming}
-            onClick={claim}
+            onClick={() => !claimDisabled && claim()}
             leftSection={<SolanaLogo fontSize="13px" />}
             fw={600}
           >

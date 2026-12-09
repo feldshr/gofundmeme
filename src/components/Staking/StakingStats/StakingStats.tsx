@@ -17,6 +17,7 @@ import {
   IconRefresh,
   IconUsersGroup,
 } from "@tabler/icons-react";
+import { useWallet } from "@solana/wallet-adapter-react";
 import classes from "./StakingStats.module.css";
 import { useRoot } from "../../../providers/hooks";
 import { useStaking } from "../context/StakingContext";
@@ -30,6 +31,7 @@ import tokenImage from "../../../assets/GFM.png";
 
 const StakingStats = () => {
   const { solRate, gfmRate } = useRoot();
+  const { publicKey } = useWallet();
   const { stakingInfo, stakingInfoLoading, syncPending, handleSync } =
     useStaking();
 
@@ -53,7 +55,9 @@ const StakingStats = () => {
   }, [gfmRate, stakingInfo?.totalStakedTokens]);
 
   const pendingRewards = stakingInfo?.balance?.pendingRewards || 0;
-  const canSync = !timeRemaining && pendingRewards >= 2;
+  // Syncing sends a transaction, so it needs a connected wallet; without one
+  // the status chip ("Syncing ready") is shown instead of the button.
+  const canSync = !!publicKey && !timeRemaining && pendingRewards >= 2;
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval>;
