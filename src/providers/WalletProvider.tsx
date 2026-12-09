@@ -4,7 +4,7 @@ import {
   ConnectionProvider,
   WalletProvider as SolanaWalletProvider,
 } from "@solana/wallet-adapter-react";
-import { LedgerWalletAdapter } from "@solana/wallet-adapter-wallets";
+import { LedgerWalletAdapter } from "@solana/wallet-adapter-ledger";
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { useRoot } from "./hooks";
 import { WalletNotificationWatcher } from "./WalletNotificationWatcher";
