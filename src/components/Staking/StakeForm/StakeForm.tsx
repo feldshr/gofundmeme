@@ -11,7 +11,7 @@ import {
 } from "@mantine/core";
 import { IconArrowRight, IconSparkles } from "@tabler/icons-react";
 import { useRoot } from "../../../providers/hooks";
-import { useStakingTransaction } from "../hooks/useStakingTransaction";
+import { useSendTransaction } from "../../../hooks/useSendTransaction";
 import { isInRange, useForm } from "@mantine/form";
 import tokenImage from "../../../assets/GFM.png";
 import stakedTokenImage from "../../../assets/sGFM.png";
@@ -35,7 +35,7 @@ type FormType = {
 const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
   const { gfmRate } = useRoot();
   const { mutate: sendStake, isPending: stakePending } =
-    useStakingTransaction("Transaction Failed");
+    useSendTransaction("Transaction Failed");
 
   const form = useForm<FormType>({
     initialValues: {
@@ -78,10 +78,10 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
     const amount = values.amount;
 
     sendStake(
-      ({ provider, staker }) =>
+      ({ provider, owner }) =>
         getStakeInstruction({
           provider,
-          staker,
+          staker: owner,
           amount,
           decimals: GFM_DECIMALS,
           gfmMintAddress: GFM_PUBLIC_KEY,
@@ -118,8 +118,7 @@ const StakeForm = ({ availableBalance = 0 }: { availableBalance?: number }) => {
               onClick={() => handlePercentage(1)}
               title="Use max balance"
             >
-              {formatNumber(availableBalance)}{" "}
-              GFM
+              {formatNumber(availableBalance)} GFM
             </UnstyledButton>
           </Group>
         </Group>

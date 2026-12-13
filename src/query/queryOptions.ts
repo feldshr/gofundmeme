@@ -2,7 +2,8 @@ import { queryOptions, skipToken } from "@tanstack/react-query";
 import type { AnchorProvider } from "@coral-xyz/anchor";
 import type { Connection, PublicKey } from "@solana/web3.js";
 import { getTokenUsdRate } from "./queryFunctions";
-import { chainKeys, priceKeys } from "./queryKeys";
+import { chainKeys, feeKeys, priceKeys } from "./queryKeys";
+import { getRecentComputeUnitPrices } from "../solana/priorityFee";
 import {
   getBalance,
   getStakerStakeAccounts,
@@ -81,4 +82,22 @@ export const getSolBalanceOptions = (
       ? () => getBalance({ connection, walletAddress: owner })
       : skipToken,
     refetchInterval: 5 * 60 * 1000,
+  });
+
+/**
+ * Recent compute unit prices for `accounts`, cached for 30 seconds: prices
+ * barely move in that time, and every transaction in it reuses them instead
+ * of asking the RPC again.
+ */
+export const getRecentComputeUnitPricesOptions = (
+  connection: Pick<Connection, "rpcEndpoint" | "getRecentPrioritizationFees">,
+  accounts: PublicKey[],
+) =>
+  queryOptions({
+    queryKey: feeKeys.recentComputeUnitPrices(
+      connection.rpcEndpoint,
+      accounts.map((account) => account.toBase58()),
+    ),
+    queryFn: () => getRecentComputeUnitPrices(connection, accounts),
+    staleTime: 30 * 1000,
   });

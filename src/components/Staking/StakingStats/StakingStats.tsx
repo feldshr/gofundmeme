@@ -21,7 +21,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import classes from "./StakingStats.module.css";
 import { useRoot } from "../../../providers/hooks";
 import { useStaking } from "../context/StakingContext";
-import { useStakingTransaction } from "../hooks/useStakingTransaction";
+import { useSendTransaction } from "../../../hooks/useSendTransaction";
 import { getSyncStakingNetworkInstruction } from "../../../solana";
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
@@ -36,13 +36,13 @@ const StakingStats = () => {
   const { solRate, gfmRate } = useRoot();
   const { publicKey } = useWallet();
   const { stakingInfo, stakingInfoLoading } = useStaking();
-  const syncTx = useStakingTransaction("Sync failed");
+  const syncTx = useSendTransaction("Sync failed");
 
   const handleSync = () =>
-    syncTx.mutate(({ provider, staker }) =>
+    syncTx.mutate(({ provider, owner }) =>
       getSyncStakingNetworkInstruction({
         provider,
-        auth: staker,
+        auth: owner,
         stakingNetwork: stakingInfo?.stakingNetwork,
         stakingNetworkSyncAccount: stakingInfo?.stakingNetworkSyncAccount,
         gfmMintAddress: stakingInfo?.gfmToken.address,
@@ -137,9 +137,7 @@ const StakingStats = () => {
               onClick={handleSync}
               fw={600}
             >
-              Sync Pool (
-              {formatNumber(pendingRewards)}{" "}
-              SOL)
+              Sync Pool ({formatNumber(pendingRewards)} SOL)
             </Button>
           ) : (
             <Tooltip
@@ -203,8 +201,7 @@ const StakingStats = () => {
                 <Skeleton visible={stakingInfoLoading} mt={2}>
                   <Text size="xs" c="dimmed" lh={1.2}>
                     ~$
-                    {formatCompact(stakedUsd)}{" "}
-                    USD
+                    {formatCompact(stakedUsd)} USD
                   </Text>
                 </Skeleton>
               )}
@@ -236,8 +233,7 @@ const StakingStats = () => {
                 <Skeleton visible={stakingInfoLoading} mt={2}>
                   <Text size="xs" c="dimmed" lh={1.2}>
                     ~$
-                    {formatCompact(totalFeesUsd)}{" "}
-                    USD
+                    {formatCompact(totalFeesUsd)} USD
                   </Text>
                 </Skeleton>
               )}
@@ -313,10 +309,8 @@ const StakingStats = () => {
 
           <Group justify="space-between" mt={6} align="center">
             <Text size="xs" c="dimmed">
-              {formatCompact(stakingInfo?.totalStakedTokens)}{" "}
-              /{" "}
-              {formatCompact(stakingInfo?.gfmToken?.supply)}{" "}
-              $GFM
+              {formatCompact(stakingInfo?.totalStakedTokens)} /{" "}
+              {formatCompact(stakingInfo?.gfmToken?.supply)} $GFM
             </Text>
             <Group gap={4} align="center">
               <Text size="xs" c="dimmed">
@@ -324,8 +318,7 @@ const StakingStats = () => {
               </Text>
               <SolanaLogo style={{ width: 10 }} />
               <Text size="xs" fw={600}>
-                {formatNumber(pendingRewards)}{" "}
-                SOL
+                {formatNumber(pendingRewards)} SOL
               </Text>
             </Group>
           </Group>

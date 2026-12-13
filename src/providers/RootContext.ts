@@ -9,8 +9,6 @@ import type { ExplorerKey, RpcType } from "../constants";
 export type { RpcType };
 
 export type RootContextType = {
-  priorityFee: number;
-  setPriorityFee: Dispatch<SetStateAction<number>>;
   solRate?: number;
   gfmRate?: number;
   explorer: ExplorerKey;
@@ -31,4 +29,3 @@ export const useRoot = () => {
   }
   return context;
 };
-

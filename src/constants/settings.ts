@@ -55,7 +55,3 @@ export const EXPLORER_SELECT_DATA = (
   label: item.label,
   icon: item.icon,
 }));
-
-export const DEFAULT_PRIORITY_FEE = 0.0001;
-export const MIN_PRIORITY_FEE = 0.00001;
-export const PRIORITY_FEE_STEP = 0.00001;

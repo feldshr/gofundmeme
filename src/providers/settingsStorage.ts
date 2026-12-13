@@ -1,10 +1,5 @@
 import { useLocalStorage } from "@mantine/hooks";
-import {
-  DEFAULT_PRIORITY_FEE,
-  SOL_EXPLORERS,
-  type ExplorerKey,
-  type RpcType,
-} from "../constants";
+import { SOL_EXPLORERS, type ExplorerKey, type RpcType } from "../constants";
 
 const parseJson = (raw: string | undefined): unknown => {
   if (raw === undefined) return undefined;
@@ -46,9 +41,6 @@ const isRpcType = (value: unknown): value is RpcType =>
 
 const isString = (value: unknown): value is string => typeof value === "string";
 
-const isPriorityFee = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0;
-
 export const useExplorerSetting = () =>
   usePersistedSetting("explorer", DEFAULT_EXPLORER, isExplorerKey);
 
@@ -57,6 +49,3 @@ export const useRpcTypeSetting = () =>
 
 export const useCustomRpcSetting = () =>
   usePersistedSetting("customRpc", "", isString);
-
-export const usePriorityFeeSetting = () =>
-  usePersistedSetting("priorityFee", DEFAULT_PRIORITY_FEE, isPriorityFee);

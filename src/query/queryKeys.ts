@@ -5,6 +5,9 @@
  * - switching RPC changes the key, so data is refetched from the new node;
  * - after a transaction, invalidating `chainKeys.all` refreshes every balance
  *   and staking value at once.
+ *
+ * Network fee prices live apart, under `["fee", endpoint, ...]`: they do not
+ * depend on our transactions, so they are not refreshed after one.
  */
 export const priceKeys = {
   gfmUsd: ["price", "gfm-usd"] as const,
@@ -20,4 +23,9 @@ export const chainKeys = {
     ["chain", endpoint, "token-balance", owner, mint] as const,
   solBalance: (endpoint: string, owner?: string) =>
     ["chain", endpoint, "sol-balance", owner] as const,
+};
+
+export const feeKeys = {
+  recentComputeUnitPrices: (endpoint: string, accounts: string[]) =>
+    ["fee", endpoint, "recent-compute-unit-prices", accounts] as const,
 };

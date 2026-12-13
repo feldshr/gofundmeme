@@ -12,7 +12,7 @@ An open-source, decentralized web interface for the **GoFundMeme ($GFM)** protoc
 - **Direct On-Chain Interaction**: Communicates directly with the GoFundMeme Anchor program on Solana Mainnet.
 - **Public RPC by Default**: Out of the box, connected to **PublicNode** (`https://solana.publicnode.com`, powered by Allnodes) with full CORS support.
 - **Custom RPC Support**: Easily enter your own private RPC endpoint directly in the in-app settings (recommended: [Helius](https://helius.dev/)).
-- **Priority Fee Control**: Adjust compute unit priority fees (in SOL) in settings to boost transaction speeds during network congestion.
+- **Automatic Priority Fees**: Each transaction is simulated to request only the compute units it needs, and priced at the median of recent network fees for the accounts it touches (cached for 30 seconds, capped so a fee stays a fraction of a cent).
 - **Solana Explorer Selector**: Switch between Orb, Solscan, Solana Explorer, and SolanaFM.
 - **Non-Custodial & Secure**: Connect your wallet (Phantom, Solflare, Coinbase, Ledger, etc.). Your private keys never leave your browser.
 - **Modern UI / UX**: Built with React 19, and Mantine 8 with Dark / Light / Auto themes.
@@ -89,7 +89,6 @@ You can manage your RPC connection at any time by clicking the **Settings (⚙�
 Click the **Settings (⚙️)** icon in the header to configure:
 
 - **RPC Endpoint**: Toggle between PublicNode and your Custom RPC URL.
-- **Priority Fee**: Adjust transaction priority fees (in SOL) to boost confirmation speeds.
 - **Explorer**: Choose your preferred block explorer for viewing transaction hashes and accounts.
 - **Theme**: Toggle between Light, Dark, or System theme.
 

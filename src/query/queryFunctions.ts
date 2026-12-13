@@ -32,7 +32,8 @@ export const getTokenUsdRate = async (
   );
 
   const asBase = byLiquidity.find(
-    (pair) => pair.baseToken?.address === mintAddress && Number(pair.priceUsd) > 0,
+    (pair) =>
+      pair.baseToken?.address === mintAddress && Number(pair.priceUsd) > 0,
   );
   if (asBase) return Number(asBase.priceUsd);
 

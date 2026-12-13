@@ -15,7 +15,7 @@ export const getExplorerLink = (explorerKey: ExplorerKey, value: string) => {
 
 export const walletAddressToShorten = (walletAddress?: string) => {
   if (!walletAddress) return "";
-  if (walletAddress.length < 8) return walletAddress;
+  if (walletAddress.length <= 8) return walletAddress;
   return `${walletAddress.slice(0, 4)}..${walletAddress.slice(-4)}`;
 };
 

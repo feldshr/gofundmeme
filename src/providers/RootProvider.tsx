@@ -1,7 +1,4 @@
-import {
-  type PropsWithChildren,
-  useMemo,
-} from "react";
+import { type PropsWithChildren, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   getGfmUsdRateOptions,
@@ -11,7 +8,6 @@ import { PUBLIC_RPC_URL } from "../constants";
 import {
   useCustomRpcSetting,
   useExplorerSetting,
-  usePriorityFeeSetting,
   useRpcTypeSetting,
 } from "./settingsStorage";
 import { checkIsValidUrl } from "../solana";
@@ -20,7 +16,6 @@ import { RootContext, type RootContextType } from "./RootContext";
 export const RootProvider = ({ children }: PropsWithChildren) => {
   const { data: solRate } = useQuery(getSolUsdRateOptions());
   const { data: gfmRate } = useQuery(getGfmUsdRateOptions());
-  const [priorityFee, setPriorityFee] = usePriorityFeeSetting();
   const [explorer, setExplorer] = useExplorerSetting();
   const [rpcType, setRpcType] = useRpcTypeSetting();
   const [customRpc, setCustomRpc] = useCustomRpcSetting();
@@ -34,8 +29,6 @@ export const RootProvider = ({ children }: PropsWithChildren) => {
 
   const value = useMemo<RootContextType>(
     () => ({
-      priorityFee,
-      setPriorityFee,
       solRate: solRate ?? undefined,
       gfmRate: gfmRate ?? undefined,
       explorer,
@@ -47,8 +40,6 @@ export const RootProvider = ({ children }: PropsWithChildren) => {
       activeRpc,
     }),
     [
-      priorityFee,
-      setPriorityFee,
       solRate,
       gfmRate,
       explorer,

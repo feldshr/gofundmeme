@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ActionIcon, Divider, Popover, Title } from "@mantine/core";
 import { IconSettings } from "@tabler/icons-react";
-import { PriorityFeeSetting } from "./PriorityFeeSetting";
 import { ExplorerSetting } from "./ExplorerSetting";
 import { RpcSetting } from "./RpcSetting";
 import { ThemeSetting } from "./ThemeSetting";
@@ -60,8 +59,6 @@ const RootSettings = () => {
         <Title order={3} mb="sm">
           Settings
         </Title>
-        <PriorityFeeSetting />
-        <Divider my="sm" />
         <ExplorerSetting />
         <Divider my="sm" />
         <RpcSetting {...rpc} />

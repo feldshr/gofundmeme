@@ -2,11 +2,13 @@ import {
   type Commitment,
   ComputeBudgetProgram,
   type Connection,
-  type PublicKey,
+  PublicKey,
   type SendOptions,
   type TransactionSignature,
   Transaction,
   type TransactionInstruction,
+  TransactionMessage,
+  VersionedTransaction,
 } from "@solana/web3.js";
 import {
   getAccount,
@@ -17,6 +19,13 @@ import {
 import BN from "bn.js";
 import Decimal from "decimal.js";
 import { COMMITMENT, SOL_PUBLIC_KEY } from "./constants";
+import {
+  COMPUTE_UNIT_LIMIT_OPTIONS,
+  COMPUTE_UNIT_PRICE_LIMITS,
+  getComputeUnitLimit,
+  getComputeUnitPrice,
+  MAX_COMPUTE_UNIT_LIMIT,
+} from "./priorityFee";
 export interface BalanceParams {
   connection: Connection;
   walletAddress: PublicKey | null;
@@ -123,7 +132,7 @@ export const waitForTransaction = (
           }
 
           const currentLevel = status.confirmationStatus
-            ? CONFIRMATION_LEVELS[status.confirmationStatus] ?? 0
+            ? (CONFIRMATION_LEVELS[status.confirmationStatus] ?? 0)
             : 0;
           const targetLevel = CONFIRMATION_LEVELS[confirmationStatus] ?? 2;
 
@@ -149,32 +158,6 @@ export const waitForTransaction = (
   });
 };
 
-export const createPriorityFeeInstruction = (
-  priorityFee: number = 0,
-  computeUnits: number = 300_000,
-): TransactionInstruction[] => {
-  const instructions: TransactionInstruction[] = [
-    ComputeBudgetProgram.setComputeUnitLimit({ units: computeUnits }),
-  ];
-
-  if (priorityFee > 0) {
-    // Use Decimal to prevent floating point inaccuracies
-    const priorityFeeInLamports = new Decimal(priorityFee)
-      .mul(1_000_000_000)
-      .toNumber();
-
-    const microLamports = Math.floor(
-      (priorityFeeInLamports * 1_000_000) / computeUnits,
-    );
-
-    instructions.unshift(
-      ComputeBudgetProgram.setComputeUnitPrice({ microLamports }),
-    );
-  }
-
-  return instructions;
-};
-
 export const adjustDecimals = (
   amount: number | BN | Decimal | bigint,
   decimals: number = 9,
@@ -196,8 +179,8 @@ export interface SendTransactionOptions {
   payer: PublicKey;
   instructions: TransactionInstruction | TransactionInstruction[];
   walletSendTransaction: WalletSendTransaction;
-  priorityFee?: number;
-  computeUnits?: number;
+  /** Recent compute unit prices for the given writable accounts. */
+  getRecentPrices: (accounts: PublicKey[]) => Promise<number[]>;
   commitment?: Commitment;
 }
 
@@ -205,30 +188,51 @@ export interface SendTransactionOptions {
  * Builds a transaction with priority fee instructions and hands it to the
  * wallet to sign and send. Wallet Standard wallets use signAndSendTransaction,
  * which wallets prefer over sign-then-send (fewer warnings, better delivery).
+ *
+ * - Compute unit limit: from a simulation of `instructions`
+ *   (getComputeUnitLimit); the fallback when the simulation request fails.
+ * - Compute unit price: from `getRecentPrices` for the writable accounts of
+ *   `instructions` (getComputeUnitPrice); the minimum when that fails.
+ * - The limit and price instructions come first, then `instructions`.
+ * - Throws, without asking the wallet, when the simulation shows the
+ *   transaction would fail.
  */
 export async function sendTransaction({
   connection,
   payer,
   instructions,
   walletSendTransaction,
-  priorityFee = 0,
-  computeUnits = 300_000,
+  getRecentPrices,
   commitment = COMMITMENT,
 }: SendTransactionOptions): Promise<string> {
-  const priorityInstructions = createPriorityFeeInstruction(
-    priorityFee,
-    computeUnits,
+  const ours = Array.isArray(instructions) ? instructions : [instructions];
+
+  // The three requests do not depend on each other: run them together.
+  const [simulation, recentPrices, { blockhash, lastValidBlockHeight }] =
+    await Promise.all([
+      simulate(connection, payer, ours, commitment).catch(() => undefined),
+      getRecentPrices(getWritableAccounts(ours)).catch(() => []),
+      connection.getLatestBlockhash(commitment),
+    ]);
+
+  if (simulation?.err) {
+    throw new Error(`Simulation failed: ${JSON.stringify(simulation.err)}`);
+  }
+
+  const units = getComputeUnitLimit(
+    simulation?.unitsConsumed,
+    COMPUTE_UNIT_LIMIT_OPTIONS,
   );
-  const txInstructions = Array.isArray(instructions)
-    ? instructions
-    : [instructions];
+  const microLamports = getComputeUnitPrice(
+    recentPrices,
+    COMPUTE_UNIT_PRICE_LIMITS,
+  );
 
-  const transaction = new Transaction()
-    .add(...priorityInstructions)
-    .add(...txInstructions);
-
-  const { blockhash, lastValidBlockHeight } =
-    await connection.getLatestBlockhash(commitment);
+  const transaction = new Transaction().add(
+    ComputeBudgetProgram.setComputeUnitLimit({ units }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports }),
+    ...ours,
+  );
   transaction.feePayer = payer;
   transaction.recentBlockhash = blockhash;
   transaction.lastValidBlockHeight = lastValidBlockHeight;
@@ -237,3 +241,46 @@ export async function sendTransaction({
     preflightCommitment: commitment,
   });
 }
+
+/**
+ * Runs `instructions` on the RPC node without sending them, to learn how many
+ * compute units they use. The limit is raised to the maximum so the
+ * simulation itself never runs out of units.
+ */
+const simulate = async (
+  connection: Connection,
+  payer: PublicKey,
+  instructions: TransactionInstruction[],
+  commitment: Commitment,
+) => {
+  const message = new TransactionMessage({
+    payerKey: payer,
+    // Replaced by the node (`replaceRecentBlockhash`), so any value will do.
+    recentBlockhash: PublicKey.default.toBase58(),
+    instructions: [
+      ComputeBudgetProgram.setComputeUnitLimit({
+        units: MAX_COMPUTE_UNIT_LIMIT,
+      }),
+      ...instructions,
+    ],
+  }).compileToV0Message();
+
+  const { value } = await connection.simulateTransaction(
+    new VersionedTransaction(message),
+    { sigVerify: false, replaceRecentBlockhash: true, commitment },
+  );
+  return value;
+};
+
+/** Accounts the instructions write to, each once. */
+const getWritableAccounts = (
+  instructions: TransactionInstruction[],
+): PublicKey[] => {
+  const accounts = new Map<string, PublicKey>();
+  for (const { keys } of instructions) {
+    for (const { pubkey, isWritable } of keys) {
+      if (isWritable) accounts.set(pubkey.toBase58(), pubkey);
+    }
+  }
+  return [...accounts.values()];
+};

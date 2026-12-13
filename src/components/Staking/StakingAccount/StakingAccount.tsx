@@ -31,7 +31,7 @@ import StakingAccountError from "./StakingAccountError";
 import AccountSummary from "./AccountSummary";
 import panelClasses from "./Panel.module.css";
 import { useStaking } from "../context/StakingContext";
-import { useStakingTransaction } from "../hooks/useStakingTransaction";
+import { useSendTransaction } from "../../../hooks/useSendTransaction";
 import { calculateRecordClaimableRewards } from "../utils";
 
 const StakingAccount = () => {
@@ -41,7 +41,7 @@ const StakingAccount = () => {
   const { connection } = useConnection();
   const { anchorProvider } = useAnchorProvider();
   const { mutate: sendCreateAccount, isPending: createAccountLoading } =
-    useStakingTransaction("Account Initialization Failed");
+    useSendTransaction("Account Initialization Failed");
 
   const {
     isPending: stakingAccountLoading,
@@ -56,7 +56,12 @@ const StakingAccount = () => {
   );
 
   const { data: stakedBalance } = useQuery(
-    getTokenBalanceOptions(connection, publicKey, sGFM_PUBLIC_KEY, GFM_DECIMALS),
+    getTokenBalanceOptions(
+      connection,
+      publicKey,
+      sGFM_PUBLIC_KEY,
+      GFM_DECIMALS,
+    ),
   );
 
   const totalClaimableRewards = useMemo(() => {
@@ -85,7 +90,9 @@ const StakingAccount = () => {
   }, [stakedBalance, stakingInfo?.totalStakedTokens]);
 
   const handleCreateAccount = () =>
-    sendCreateAccount((context) => getCreateStakerAccountInstruction(context));
+    sendCreateAccount(({ provider, owner }) =>
+      getCreateStakerAccountInstruction({ provider, staker: owner }),
+    );
 
   if (!publicKey) {
     return (

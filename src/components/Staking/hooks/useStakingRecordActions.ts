@@ -1,6 +1,6 @@
 import { getClaimInstruction, getUnstakeInstruction } from "../../../solana";
 import { useStaking, type StakerRecord } from "../context/StakingContext";
-import { useStakingTransaction } from "./useStakingTransaction";
+import { useSendTransaction } from "../../../hooks/useSendTransaction";
 import { isClaimCooldownActive } from "../utils";
 
 /** Claim and unstake for one staking record, each with its own pending state. */
@@ -11,25 +11,27 @@ export const useStakingRecordActions = (record: StakerRecord) => {
   const gfmMintAddress = stakingInfo?.gfmToken.address;
   const sgfmMintAddress = stakingInfo?.sgfmMintAddress;
 
-  const claimTx = useStakingTransaction("Claim failed");
-  const unstakeTx = useStakingTransaction("Unstake failed");
+  const claimTx = useSendTransaction("Claim failed");
+  const unstakeTx = useSendTransaction("Unstake failed");
 
   const claim = () =>
-    claimTx.mutate(async (context) => {
+    claimTx.mutate(async ({ provider, owner }) => {
       if (isClaimCooldownActive(record.lastClaimedTimestamp)) {
         throw new Error("You must wait 1 minute between claims");
       }
       return getClaimInstruction({
-        ...context,
+        provider,
+        staker: owner,
         record: record.record,
         gfmMintAddress,
       });
     });
 
   const unstake = () =>
-    unstakeTx.mutate((context) =>
+    unstakeTx.mutate(({ provider, owner }) =>
       getUnstakeInstruction({
-        ...context,
+        provider,
+        staker: owner,
         record: record.record,
         gfmMintAddress,
         sgfmMintAddress,
