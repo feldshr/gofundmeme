@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
 import react from "@vitejs/plugin-react-swc";
@@ -50,4 +51,13 @@ export default defineConfig({
     }),
     nodePolyfills(),
   ],
+  test: {
+    coverage: {
+      // Every source file, including those no test touches yet: they show
+      // up as 0% instead of being left out of the report.
+      include: ["src/**/*.{ts,tsx}"],
+      // Generated program IDL, type declarations and the entry point.
+      exclude: ["src/program/**", "src/**/*.d.ts", "src/main.tsx"],
+    },
+  },
 });
