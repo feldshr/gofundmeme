@@ -103,8 +103,7 @@ const StakingRecordsItem = ({ record }: Props) => {
               {!!stakedBalanceUsd && (
                 <Text size="xs" c="dimmed">
                   ~$
-                  {formatNumber(stakedBalanceUsd)}{" "}
-                  USD
+                  {formatNumber(stakedBalanceUsd)} USD
                 </Text>
               )}
             </Box>
@@ -196,7 +195,7 @@ const StakingRecordsItem = ({ record }: Props) => {
           <IconClock size={14} style={{ opacity: 0.6 }} />
           <Text size="xs" c="dimmed">
             {unlock.unlockAvailable ? "Unstake window closes on" : "Unlocks on"}{" "}
-            {dayjs(unlock.date).format(DATE_FORMAT)}
+            {dayjs(unlock.date).format(DATE_FORMAT)} (in {unlock.remainingText})
           </Text>
         </Group>
       </Box>
