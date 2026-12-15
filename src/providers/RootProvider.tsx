@@ -9,7 +9,7 @@ import {
   useCustomRpcSetting,
   useExplorerSetting,
   useRpcTypeSetting,
-} from "./settingsStorage";
+} from "../hooks/useSettings";
 import { checkIsValidUrl } from "../solana";
 import { RootContext, type RootContextType } from "./RootContext";
 

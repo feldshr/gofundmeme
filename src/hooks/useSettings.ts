@@ -11,9 +11,22 @@ const parseJson = (raw: string | undefined): unknown => {
 };
 
 /**
- * A localStorage-backed setting whose stored value is validated on read:
- * a missing, corrupted or outdated value (e.g. an explorer that was removed)
- * falls back to the default instead of breaking the app.
+ * The stored value if it is valid, otherwise `defaultValue`: a missing,
+ * corrupted or outdated value (e.g. an explorer that was removed) must not
+ * break the app.
+ */
+export const parseStoredSetting = <T>(
+  raw: string | undefined,
+  defaultValue: T,
+  isValid: (value: unknown) => value is T,
+): T => {
+  const value = parseJson(raw);
+  return isValid(value) ? value : defaultValue;
+};
+
+/**
+ * A localStorage-backed setting whose stored value is validated on read
+ * (see parseStoredSetting).
  * Read synchronously on first render so the RPC endpoint is right immediately.
  */
 const usePersistedSetting = <T>(
@@ -25,15 +38,12 @@ const usePersistedSetting = <T>(
     key,
     defaultValue,
     getInitialValueInEffect: false,
-    deserialize: (raw) => {
-      const value = parseJson(raw);
-      return isValid(value) ? value : defaultValue;
-    },
+    deserialize: (raw) => parseStoredSetting(raw, defaultValue, isValid),
   });
 
-const DEFAULT_EXPLORER = Object.keys(SOL_EXPLORERS)[0] as ExplorerKey;
+export const DEFAULT_EXPLORER = Object.keys(SOL_EXPLORERS)[0] as ExplorerKey;
 
-const isExplorerKey = (value: unknown): value is ExplorerKey =>
+export const isExplorerKey = (value: unknown): value is ExplorerKey =>
   typeof value === "string" && Object.hasOwn(SOL_EXPLORERS, value);
 
 const isRpcType = (value: unknown): value is RpcType =>
