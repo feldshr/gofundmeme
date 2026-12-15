@@ -1,7 +1,7 @@
 import { type ComponentPropsWithoutRef } from "react";
 import { Avatar, Button, type ButtonProps } from "@mantine/core";
 import { useWalletAction } from "./useWalletAction";
-import { walletAddressToShorten } from "../../utils";
+import { walletAddressToShorten } from "../../utils/format";
 
 export interface ConnectWalletButtonProps
   extends ButtonProps,

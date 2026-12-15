@@ -80,3 +80,10 @@ export const formatCountdown = (ms: number): string => {
     )
     .join(" ");
 };
+
+/** A long wallet address or signature as its first and last 4 characters: "E1jC..pump". */
+export const walletAddressToShorten = (walletAddress?: string) => {
+  if (!walletAddress) return "";
+  if (walletAddress.length <= 8) return walletAddress;
+  return `${walletAddress.slice(0, 4)}..${walletAddress.slice(-4)}`;
+};

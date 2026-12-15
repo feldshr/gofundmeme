@@ -3,7 +3,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { notifications } from "@mantine/notifications";
 import { Avatar } from "@mantine/core";
 import { IconWallet, IconWalletOff } from "@tabler/icons-react";
-import { walletAddressToShorten } from "../utils";
+import { walletAddressToShorten } from "../utils/format";
 
 export const WalletNotificationWatcher = () => {
   const { wallet, publicKey, connecting } = useWallet();

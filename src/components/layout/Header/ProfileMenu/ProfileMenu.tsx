@@ -10,7 +10,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import classes from "./ProfileMenu.module.css";
 import useSolanaWalletBalance from "../../../../hooks/queries/useSolanaWalletBalance";
-import { walletAddressToShorten } from "../../../../utils";
+import { walletAddressToShorten } from "../../../../utils/format";
 import { formatNumber } from "../../../../utils/format";
 
 const ProfileMenu = () => {

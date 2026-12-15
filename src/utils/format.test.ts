@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCountdown, formatDate } from "./format";
+import { formatCountdown, formatDate, walletAddressToShorten } from "./format";
 
 describe("formatDate", () => {
   it("shows the day, short month, year and time", () => {
@@ -84,5 +84,27 @@ describe("formatCountdown", () => {
     },
   ])("$description", ({ ms, expected }) => {
     expect(formatCountdown(ms)).toBe(expected);
+  });
+});
+
+describe("walletAddressToShorten", () => {
+  it("keeps the first 4 and last 4 characters of a long address", () => {
+    const address = "E1jCTXdkMRoawoWoqfbhiNkkLbxcSHPssMo36U84pump";
+
+    const result = walletAddressToShorten(address);
+
+    expect(result).toBe("E1jC..pump");
+  });
+
+  it("returns an empty string when there is no address", () => {
+    expect(walletAddressToShorten(undefined)).toBe("");
+  });
+
+  it("returns the same address when it is short enough", () => {
+    const address = "E1jCTXdk";
+
+    const result = walletAddressToShorten(address);
+
+    expect(result).toBe(address);
   });
 });

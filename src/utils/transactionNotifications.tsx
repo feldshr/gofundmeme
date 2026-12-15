@@ -3,7 +3,8 @@ import { notifications } from "@mantine/notifications";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import type { Connection } from "@solana/web3.js";
 import type { ExplorerKey } from "../constants";
-import { getExplorerLink, walletAddressToShorten } from "../utils";
+import { getExplorerLink } from "./explorer";
+import { walletAddressToShorten } from "./format";
 import { waitForTransaction } from "../solana/utils";
 
 export const showTransactionState = async (
@@ -62,4 +63,3 @@ export const showTransactionState = async (
     console.error("Transaction failed:", error);
   }
 };
-
