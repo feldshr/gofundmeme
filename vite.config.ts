@@ -52,6 +52,9 @@ export default defineConfig({
     nodePolyfills(),
   ],
   test: {
+    // Dates are shown in the local time zone: pin it, or a test that passes
+    // on one machine fails on another (CI runs in UTC).
+    env: { TZ: "UTC" },
     coverage: {
       // Every source file, including those no test touches yet: they show
       // up as 0% instead of being left out of the report.

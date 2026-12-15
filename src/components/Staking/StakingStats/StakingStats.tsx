@@ -24,13 +24,15 @@ import { useStaking } from "../context/StakingContext";
 import { useSendTransaction } from "../../../hooks/useSendTransaction";
 import { getSyncStakingNetworkInstruction } from "../../../solana";
 import { useEffect, useMemo, useState } from "react";
-import dayjs from "dayjs";
 import Timer from "../../Timer/Timer";
 import type { TimeRemaining } from "../../../types/basic";
 import { calculateTimeRemaining } from "../../../utils";
 import SolanaLogo from "../../img/SolanaLogo";
 import tokenImage from "../../../assets/GFM.png";
 import { formatNumber, formatCompact } from "../../../utils/format";
+
+// The pool can be synced again one hour after the last sync.
+const SYNC_INTERVAL_MS = 60 * 60 * 1000;
 
 const StakingStats = () => {
   const { solRate, gfmRate } = useRoot();
@@ -79,12 +81,14 @@ const StakingStats = () => {
       setTimeRemaining(undefined);
       return;
     }
-    const targetDate = dayjs(stakingInfo?.lastNetworkSync).add(1, "hours");
-    if (dayjs().isBefore(targetDate)) {
-      setTimeRemaining(calculateTimeRemaining(targetDate.toDate()));
+    const targetDate = new Date(
+      stakingInfo.lastNetworkSync.getTime() + SYNC_INTERVAL_MS,
+    );
+    if (Date.now() < targetDate.getTime()) {
+      setTimeRemaining(calculateTimeRemaining(targetDate));
       timer = setInterval(() => {
-        if (dayjs().isBefore(targetDate)) {
-          setTimeRemaining(calculateTimeRemaining(targetDate.toDate()));
+        if (Date.now() < targetDate.getTime()) {
+          setTimeRemaining(calculateTimeRemaining(targetDate));
         } else {
           setTimeRemaining(null);
           clearInterval(timer);

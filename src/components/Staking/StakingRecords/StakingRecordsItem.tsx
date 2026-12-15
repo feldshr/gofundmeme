@@ -9,14 +9,12 @@ import {
   Text,
   Tooltip,
 } from "@mantine/core";
-import dayjs from "dayjs";
 import { useMemo } from "react";
 import { useRoot } from "../../../providers/hooks";
 import stakedTokenImage from "../../../assets/sGFM.png";
 import { useStaking, type StakerRecord } from "../context/StakingContext";
 import { useStakingRecordActions } from "../hooks/useStakingRecordActions";
 import SolanaLogo from "../../img/SolanaLogo";
-import { DATE_FORMAT } from "../../../solana";
 import {
   calculateRecordClaimableRewards,
   getRecordUnlockDetails,
@@ -25,7 +23,7 @@ import {
 import { useNow } from "../../../hooks/useNow";
 import classes from "./StakingRecords.module.css";
 import { IconClock, IconLock, IconLockOpen } from "@tabler/icons-react";
-import { formatNumber } from "../../../utils/format";
+import { formatDate, formatNumber } from "../../../utils/format";
 
 type Props = {
   record: StakerRecord;
@@ -195,7 +193,7 @@ const StakingRecordsItem = ({ record }: Props) => {
           <IconClock size={14} style={{ opacity: 0.6 }} />
           <Text size="xs" c="dimmed">
             {unlock.unlockAvailable ? "Unstake window closes on" : "Unlocks on"}{" "}
-            {dayjs(unlock.date).format(DATE_FORMAT)} (in {unlock.remainingText})
+            {formatDate(unlock.date)} (in {unlock.remainingText})
           </Text>
         </Group>
       </Box>
@@ -205,7 +203,7 @@ const StakingRecordsItem = ({ record }: Props) => {
         <Tooltip
           label={
             !unlock.unlockAvailable
-              ? `Locked until ${dayjs(unlock.date).format(DATE_FORMAT)}`
+              ? `Locked until ${formatDate(unlock.date)}`
               : "Unstake your tokens back to your wallet"
           }
         >

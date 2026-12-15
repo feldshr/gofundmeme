@@ -9,7 +9,6 @@ import {
   ThemeIcon,
 } from "@mantine/core";
 import { getStakerStakeAccounts } from "../../../solana/staking";
-import dayjs from "dayjs";
 import StakingRecordsItem from "./StakingRecordsItem";
 import { useMemo, useState } from "react";
 import classes from "./StakingRecords.module.css";
@@ -35,8 +34,7 @@ const StakingRecords = ({ list }: Props) => {
 
   const sorted = useMemo(() => {
     return [...list].sort(
-      (a, b) =>
-        dayjs(b.stakingTimestamp).unix() - dayjs(a.stakingTimestamp).unix(),
+      (a, b) => b.stakingTimestamp.getTime() - a.stakingTimestamp.getTime(),
     );
   }, [list]);
 
