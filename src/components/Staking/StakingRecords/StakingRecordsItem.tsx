@@ -192,8 +192,8 @@ const StakingRecordsItem = ({ record }: Props) => {
         <Group gap={4} align="flex-start" mt="xs" wrap="nowrap">
           <IconClock size={14} style={{ opacity: 0.6 }} />
           <Text size="xs" c="dimmed">
-            {unlock.unlockAvailable ? "Unstake window closes on" : "Unlocks on"}{" "}
-            {formatDate(unlock.date)} (in {unlock.remainingText})
+            {unlock.unlockAvailable ? "Unstake window closes in" : "Unlocks in"}{" "}
+            {unlock.remainingText}
           </Text>
         </Group>
       </Box>
@@ -204,7 +204,7 @@ const StakingRecordsItem = ({ record }: Props) => {
           label={
             !unlock.unlockAvailable
               ? `Locked until ${formatDate(unlock.date)}`
-              : "Unstake your tokens back to your wallet"
+              : `Unstake before ${formatDate(unlock.date)}`
           }
         >
           <Button
