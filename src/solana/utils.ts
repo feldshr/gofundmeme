@@ -16,7 +16,7 @@ import {
   getMint,
   TokenAccountNotFoundError,
 } from "@solana/spl-token";
-import BN from "bn.js";
+import type { BN } from "@coral-xyz/anchor";
 import Decimal from "decimal.js";
 import { COMMITMENT, SOL_PUBLIC_KEY } from "./constants";
 import {
@@ -50,7 +50,7 @@ export async function getBalance({
   // Native SOL balance
   if (!mintAddress) {
     const lamports = await conn.getBalance(walletAddress, COMMITMENT);
-    return adjustDecimals(new BN(lamports.toString()), 9);
+    return adjustDecimals(lamports, 9);
   }
 
   // SPL Token / Wrapped SOL balance
@@ -70,7 +70,7 @@ export async function getBalance({
       getAccount(conn, ata, COMMITMENT),
     ]);
 
-    return adjustDecimals(new BN(account.amount.toString()), resolvedDecimals);
+    return adjustDecimals(account.amount, resolvedDecimals);
   } catch (error: unknown) {
     if (
       error instanceof TokenAccountNotFoundError ||

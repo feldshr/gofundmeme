@@ -1,4 +1,4 @@
-import BN from "bn.js";
+import { BN } from "@coral-xyz/anchor";
 
 export const STAKING_DURATION = {
   lock: 604_800_000, // 7 days

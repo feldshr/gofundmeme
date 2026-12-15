@@ -1,4 +1,4 @@
-import { type AnchorProvider } from "@coral-xyz/anchor";
+import { type AnchorProvider, BN } from "@coral-xyz/anchor";
 import {
   type PublicKey,
   SystemProgram,
@@ -12,7 +12,6 @@ import {
   getAssociatedTokenAddressSync,
   TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
-import BN from "bn.js";
 import Decimal from "decimal.js";
 import {
   GFM_DECIMALS,
@@ -49,10 +48,7 @@ export const getSyncStakingNetworkInstruction = async ({
     stakingNetwork ?? getProgramStakingNetworkPDA(program.programId);
   const resolvedSyncAccount =
     stakingNetworkSyncAccount ??
-    getProgramStakingNetworkTreasurySyncPDA(
-      gfmMintAddress,
-      program.programId,
-    );
+    getProgramStakingNetworkTreasurySyncPDA(gfmMintAddress, program.programId);
 
   const stakingNetworkWsolAccount = getAssociatedTokenAddressSync(
     SOL_PUBLIC_KEY,

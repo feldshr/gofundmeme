@@ -4,7 +4,6 @@ import {
   getAssociatedTokenAddressSync,
   getMint,
 } from "@solana/spl-token";
-import BN from "bn.js";
 import {
   type Connection,
   LAMPORTS_PER_SOL,
@@ -60,10 +59,7 @@ export const getStaking = async ({
     ),
     sgfmMintAddress: stakingNetworkData.sgfmMintAddress,
     gfmToken: {
-      supply: adjustDecimals(
-        new BN(gfmMint.supply.toString()),
-        gfmMint.decimals,
-      ),
+      supply: adjustDecimals(gfmMint.supply, gfmMint.decimals),
       decimals: gfmMint.decimals,
       address: gfmMint.address,
     },
@@ -212,10 +208,7 @@ export const getStakerStakeAccounts = async ({
       ),
       stakingTimestamp: new Date(stakingTimestamp.toNumber() * 1000),
       lastClaimedTimestamp: new Date(lastClaimedTimestamp.toNumber() * 1000),
-      userStakedTokens: adjustDecimals(
-        new BN(userStakedTokens.toString()),
-        decimals,
-      ),
+      userStakedTokens: adjustDecimals(userStakedTokens, decimals),
       userCumulativeRewardsPerToken: userCumulativeRewardsPerToken.toNumber(),
       userAccumulatedRewards: userAccumulatedRewards.toNumber(),
     });
