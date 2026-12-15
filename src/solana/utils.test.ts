@@ -1,4 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import {
+  type Account,
+  getAccount,
+  getMint,
+  type Mint,
+  TokenAccountNotFoundError,
+} from "@solana/spl-token";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ComputeBudgetInstruction,
   type Connection,
@@ -12,7 +19,14 @@ import {
   COMPUTE_UNIT_LIMIT_OPTIONS,
   COMPUTE_UNIT_PRICE_LIMITS,
 } from "./priorityFee";
-import { sendTransaction } from "./utils";
+import { getBalance, sendTransaction, waitForTransaction } from "./utils";
+import { SOL_PUBLIC_KEY } from "./constants";
+
+vi.mock("@solana/spl-token", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@solana/spl-token")>()),
+  getAccount: vi.fn(),
+  getMint: vi.fn(),
+}));
 
 // Instructions are binary data; these helpers read the numbers back out of
 // them so the tests can compare plain values.
@@ -168,5 +182,332 @@ describe("sendTransaction", () => {
 
     await expect(send()).rejects.toThrow("Simulation failed");
     expect(walletSendTransaction).not.toHaveBeenCalled();
+  });
+});
+
+const createConnection = (getSignatureStatuses: ReturnType<typeof vi.fn>) =>
+  ({ getSignatureStatuses }) as unknown as Connection;
+
+// The shape the RPC returns: one status per signature.
+const statusResponse = (
+  confirmationStatus: "processed" | "confirmed" | "finalized",
+  err: unknown = null,
+) => ({
+  context: { slot: 1 },
+  value: [{ slot: 1, confirmations: null, err, confirmationStatus }],
+});
+
+describe("waitForTransaction", () => {
+  it("resolves when the transaction is already confirmed", async () => {
+    const connection = createConnection(
+      vi.fn().mockResolvedValue(statusResponse("confirmed")),
+    );
+
+    await expect(waitForTransaction("signature", connection)).resolves.toBe(
+      true,
+    );
+  });
+
+  it("rejects when the transaction failed", async () => {
+    const connection = createConnection(
+      vi
+        .fn()
+        .mockResolvedValue(
+          statusResponse("confirmed", { InstructionError: [0, "Custom"] }),
+        ),
+    );
+
+    await expect(waitForTransaction("signature", connection)).rejects.toThrow(
+      'Transaction failed: {"InstructionError":[0,"Custom"]}',
+    );
+  });
+
+  it("rejects when the RPC request fails", async () => {
+    const connection = createConnection(
+      vi.fn().mockRejectedValue(new Error("RPC down")),
+    );
+
+    await expect(waitForTransaction("signature", connection)).rejects.toThrow(
+      "RPC down",
+    );
+  });
+
+  it("rejects at once when the signal is already aborted", async () => {
+    const connection = createConnection(
+      vi.fn().mockResolvedValue(statusResponse("confirmed")),
+    );
+
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      waitForTransaction(
+        "signature",
+        connection,
+        "finalized",
+        120_000,
+        controller.signal,
+      ),
+    ).rejects.toThrow("Transaction confirmation aborted");
+  });
+
+  it("does not ask the RPC when the signal is already aborted", async () => {
+    const getSignatureStatuses = vi.fn();
+    const connection = createConnection(getSignatureStatuses);
+
+    const controller = new AbortController();
+    controller.abort();
+
+    await waitForTransaction(
+      "signature",
+      connection,
+      "confirmed",
+      120_000,
+      controller.signal,
+    ).catch(() => {});
+
+    expect(getSignatureStatuses).not.toHaveBeenCalled();
+  });
+});
+
+describe("waitForTransaction over time", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("asks the RPC again after 3 seconds", async () => {
+    const getSignatureStatuses = vi
+      .fn()
+      .mockResolvedValue(statusResponse("processed"));
+    const connection = createConnection(getSignatureStatuses);
+
+    waitForTransaction("signature", connection).catch(() => {});
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getSignatureStatuses).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(getSignatureStatuses).toHaveBeenCalledTimes(2);
+  });
+
+  it("resolves once the transaction becomes confirmed", async () => {
+    const getSignatureStatuses = vi
+      .fn()
+      .mockResolvedValueOnce(statusResponse("processed")) // 1st call
+      .mockResolvedValue(statusResponse("confirmed")); // every call after
+    const connection = createConnection(getSignatureStatuses);
+
+    const result = waitForTransaction("signature", connection);
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getSignatureStatuses).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    await expect(result).resolves.toBe(true);
+    expect(getSignatureStatuses).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not resolve on confirmed when finalized is required", async () => {
+    const getSignatureStatuses = vi
+      .fn()
+      .mockResolvedValue(statusResponse("confirmed"));
+    const connection = createConnection(getSignatureStatuses);
+
+    waitForTransaction("signature", connection, "finalized").catch(() => {});
+
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(getSignatureStatuses).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects when the transaction is not confirmed in time", async () => {
+    const getSignatureStatuses = vi
+      .fn()
+      .mockResolvedValue(statusResponse("processed"));
+    const connection = createConnection(getSignatureStatuses);
+
+    const result = waitForTransaction(
+      "signature",
+      connection,
+      "confirmed",
+      10_000,
+    );
+    const assertion = expect(result).rejects.toThrow("timed out");
+    await vi.advanceTimersByTimeAsync(12_000);
+    await assertion;
+  });
+
+  it("stops asking the RPC once aborted", async () => {
+    const getSignatureStatuses = vi
+      .fn()
+      .mockResolvedValue(statusResponse("processed"));
+    const connection = createConnection(getSignatureStatuses);
+
+    const controller = new AbortController();
+
+    const result = waitForTransaction(
+      "signature",
+      connection,
+      "confirmed",
+      120_000,
+      controller.signal,
+    );
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(getSignatureStatuses).toHaveBeenCalledTimes(2);
+    controller.abort();
+    await expect(result).rejects.toThrow("Transaction confirmation aborted");
+
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(getSignatureStatuses).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops asking the RPC when aborted during a request", async () => {
+    let answer!: (value: unknown) => void;
+    const getSignatureStatuses = vi
+      .fn()
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          answer = resolve;
+        }),
+      ) // 1st call hangs
+      .mockResolvedValue(statusResponse("processed")); // later calls
+    const connection = createConnection(getSignatureStatuses);
+
+    const controller = new AbortController();
+
+    const result = waitForTransaction(
+      "signature",
+      connection,
+      "confirmed",
+      120_000,
+      controller.signal,
+    );
+    const assertion = expect(result).rejects.toThrow(
+      "Transaction confirmation aborted",
+    );
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+    await assertion;
+    answer(statusResponse("processed"));
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(getSignatureStatuses).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("getBalance", () => {
+  const wallet = Keypair.generate().publicKey;
+
+  const setup = () => {
+    const getBalanceMock = vi.fn().mockResolvedValue(1_500_000_000);
+    const connection = { getBalance: getBalanceMock } as unknown as Connection;
+    return { getBalanceMock, connection };
+  };
+
+  it("returns 0 when no wallet is connected", async () => {
+    const { getBalanceMock, connection } = setup();
+    const result = await getBalance({
+      connection,
+      walletAddress: null,
+    });
+    expect(result).toBe(0);
+    expect(getBalanceMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the SOL balance of the wallet", async () => {
+    const { getBalanceMock, connection } = setup();
+    const result = await getBalance({
+      connection,
+      walletAddress: wallet,
+    });
+    expect(result).toBe(1.5);
+    expect(getBalanceMock).toHaveBeenCalledWith(wallet, expect.anything());
+  });
+});
+
+describe("getBalance of a token", () => {
+  const wallet = Keypair.generate().publicKey;
+  const mint = Keypair.generate().publicKey;
+  const connection = {} as unknown as Connection;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  beforeEach(() => {
+    vi.mocked(getAccount).mockReset();
+    vi.mocked(getMint).mockReset();
+  });
+
+  it("returns the token balance using the given decimals", async () => {
+    vi.mocked(getAccount).mockResolvedValue({ amount: 2_500_000n } as Account);
+
+    const result = await getBalance({
+      connection,
+      walletAddress: wallet,
+      mintAddress: mint,
+      decimals: 6,
+    });
+
+    expect(result).toBe(2.5);
+    expect(getMint).not.toHaveBeenCalled();
+  });
+
+  it("reads decimals from the mint when they are not given", async () => {
+    vi.mocked(getAccount).mockResolvedValue({ amount: 2_500_000n } as Account);
+    vi.mocked(getMint).mockResolvedValue({ decimals: 6 } as Mint);
+
+    const result = await getBalance({
+      connection,
+      walletAddress: wallet,
+      mintAddress: mint,
+    });
+
+    expect(result).toBe(2.5);
+    expect(getMint).toHaveBeenCalledWith(connection, mint, expect.anything());
+  });
+
+  it("uses 9 decimals for wrapped SOL without asking the mint", async () => {
+    vi.mocked(getAccount).mockResolvedValue({
+      amount: 1_500_000_000n,
+    } as Account);
+
+    const result = await getBalance({
+      connection,
+      walletAddress: wallet,
+      mintAddress: SOL_PUBLIC_KEY,
+    });
+
+    expect(result).toBe(1.5);
+    expect(getMint).not.toHaveBeenCalled();
+  });
+
+  it("returns 0 when the token account does not exist", async () => {
+    vi.mocked(getAccount).mockRejectedValue(new TokenAccountNotFoundError());
+
+    const result = await getBalance({
+      connection,
+      walletAddress: wallet,
+      mintAddress: mint,
+      decimals: 6,
+    });
+
+    expect(result).toBe(0);
+  });
+
+  it("rethrows other errors", async () => {
+    vi.mocked(getAccount).mockRejectedValue(new Error("RPC down"));
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      getBalance({
+        connection,
+        walletAddress: wallet,
+        mintAddress: mint,
+        decimals: 6,
+      }),
+    ).rejects.toThrow("RPC down");
   });
 });
