@@ -1,4 +1,3 @@
-import dayjs from "dayjs";
 import {
   NETWORK,
   SOL_EXPLORERS,
@@ -41,47 +40,26 @@ export const calculateTimeRemaining = (
   return { months, days, hours, minutes, seconds };
 };
 
+/**
+ * Whether a stake can be withdrawn now, and when that changes.
+ *
+ * A stake repeats the same cycle forever: `STAKING_DURATION.lock` locked,
+ * then unlocked until the cycle (`STAKING_DURATION.full`) ends.
+ */
 export function getUnlockInfo(
   stakeDate: Date,
   nowMs: number = Date.now(),
 ): UnlockInfo {
-  // Текущий момент и момент начала стейка с использованием dayjs
-  const now = dayjs(nowMs);
-  const start = dayjs(stakeDate);
+  const { lock, full } = STAKING_DURATION;
+  const stakeMs = stakeDate.getTime();
 
-  // Общее прошедшее время с момента стейка (в миллисекундах)
-  const elapsedMs = now.diff(start, "millisecond");
+  const completedCycles = Math.max(0, Math.floor((nowMs - stakeMs) / full));
+  const cycleStartMs = stakeMs + completedCycles * full;
+  const unlockAvailable = nowMs - cycleStartMs >= lock;
 
-  // Вычисляем количество полных циклов, прошедших с момента стейка
-  const completedCycles = Math.floor(elapsedMs / STAKING_DURATION.full);
-
-  // Начало текущего цикла
-  const currentCycleStart = start.add(
-    completedCycles * STAKING_DURATION.full,
-    "millisecond",
-  );
-
-  // Время, прошедшее в рамках текущего цикла
-  const cycleElapsedMs = now.diff(currentCycleStart, "millisecond");
-
-  // Если мы находимся в периоде блокировки, то unlockAvailable = false,
-  // и следующий переход наступит по окончании lockDurationMs текущего цикла.
-  // Иначе — мы в периоде разблокировки, и следующий переход наступит по окончании всего цикла.
-  if (cycleElapsedMs < STAKING_DURATION.lock) {
-    const nextTransition = currentCycleStart
-      .add(STAKING_DURATION.lock, "millisecond")
-      .toDate();
-    return {
-      unlockAvailable: false,
-      date: nextTransition,
-    };
-  } else {
-    const nextTransition = currentCycleStart
-      .add(STAKING_DURATION.full, "millisecond")
-      .toDate();
-    return {
-      unlockAvailable: true,
-      date: nextTransition,
-    };
-  }
+  return {
+    unlockAvailable,
+    // Locked: the lock ends. Unlocked: the cycle ends and the lock starts over.
+    date: new Date(cycleStartMs + (unlockAvailable ? full : lock)),
+  };
 }
