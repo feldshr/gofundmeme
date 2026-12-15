@@ -23,10 +23,9 @@ import { useRoot } from "../../../providers/hooks";
 import { useStaking } from "../context/StakingContext";
 import { useSendTransaction } from "../../../hooks/useSendTransaction";
 import { getSyncStakingNetworkInstruction } from "../../../solana";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import Timer from "../../Timer/Timer";
-import type { TimeRemaining } from "../../../types/basic";
-import { calculateTimeRemaining } from "../../../utils";
+import { useCountdown } from "../../../hooks/useCountdown";
 import SolanaLogo from "../../img/SolanaLogo";
 import tokenImage from "../../../assets/GFM.png";
 import { formatNumber, formatCompact } from "../../../utils/format";
@@ -56,9 +55,10 @@ const StakingStats = () => {
     return (stakingInfo.totalStakedTokens / stakingInfo.gfmToken.supply) * 100;
   }, [stakingInfo]);
 
-  const [timeRemaining, setTimeRemaining] = useState<
-    TimeRemaining | undefined | null
-  >();
+  const nextSyncMs = stakingInfo
+    ? stakingInfo.lastNetworkSync.getTime() + SYNC_INTERVAL_MS
+    : undefined;
+  const syncMsLeft = useCountdown(nextSyncMs);
 
   const totalFeesUsd = useMemo(() => {
     if (!solRate || !stakingInfo?.totalRewards) return;
@@ -73,32 +73,7 @@ const StakingStats = () => {
   const pendingRewards = stakingInfo?.balance?.pendingRewards || 0;
   // Syncing sends a transaction, so it needs a connected wallet; without one
   // the status chip ("Syncing ready") is shown instead of the button.
-  const canSync = !!publicKey && !timeRemaining && pendingRewards >= 2;
-
-  useEffect(() => {
-    let timer: ReturnType<typeof setInterval>;
-    if (typeof stakingInfo === "undefined") {
-      setTimeRemaining(undefined);
-      return;
-    }
-    const targetDate = new Date(
-      stakingInfo.lastNetworkSync.getTime() + SYNC_INTERVAL_MS,
-    );
-    if (Date.now() < targetDate.getTime()) {
-      setTimeRemaining(calculateTimeRemaining(targetDate));
-      timer = setInterval(() => {
-        if (Date.now() < targetDate.getTime()) {
-          setTimeRemaining(calculateTimeRemaining(targetDate));
-        } else {
-          setTimeRemaining(null);
-          clearInterval(timer);
-        }
-      }, 1000);
-    } else {
-      setTimeRemaining(null);
-    }
-    return () => clearInterval(timer);
-  }, [stakingInfo]);
+  const canSync = !!publicKey && syncMsLeft === 0 && pendingRewards >= 2;
 
   return (
     <Box className={classes.container}>
@@ -163,9 +138,9 @@ const StakingStats = () => {
               >
                 <IconClock size={13} style={{ opacity: 0.7 }} />
                 <Text size="xs" c="dimmed" fw={500}>
-                  {timeRemaining ? (
+                  {syncMsLeft > 0 ? (
                     <>
-                      Next sync: <Timer time={timeRemaining} inline />
+                      Next sync: <Timer ms={syncMsLeft} inline />
                     </>
                   ) : pendingRewards < 2 ? (
                     `Sync ready at 2 SOL (${pendingRewards.toFixed(2)}/2)`

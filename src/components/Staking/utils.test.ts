@@ -1,6 +1,23 @@
 import { describe, expect, it } from "vitest";
 
-import { getRecordUnlockDetails, isClaimCooldownActive } from "./utils";
+import type { StakerRecord } from "./context/StakingContext";
+import {
+  calculateRecordClaimableRewards,
+  getRecordUnlockDetails,
+  isClaimCooldownActive,
+} from "./utils";
+
+// A record with ordinary values; each test overrides only what it is about.
+const createRecord = (overrides: Partial<StakerRecord> = {}): StakerRecord => ({
+  record: 0,
+  claimedRewards: 0,
+  stakingTimestamp: new Date("2026-01-01T00:00:00Z"),
+  lastClaimedTimestamp: new Date("2026-01-01T00:00:00Z"),
+  userStakedTokens: 1_000,
+  userCumulativeRewardsPerToken: 2_000_000,
+  userAccumulatedRewards: 0,
+  ...overrides,
+});
 
 describe("isClaimCooldownActive", () => {
   const claimedAt = new Date("2026-01-01T00:00:00Z");
@@ -63,5 +80,59 @@ describe("getRecordUnlockDetails", () => {
     );
 
     expect(result.remainingText).toBe("5d 23h");
+  });
+});
+
+describe("calculateRecordClaimableRewards", () => {
+  it("returns 0 when there is no record", () => {
+    const result = calculateRecordClaimableRewards(undefined, 1_000_000);
+
+    expect(result).toBe(0);
+  });
+
+  it("returns 0 while the pool data is not loaded", () => {
+    const record = createRecord();
+    const result = calculateRecordClaimableRewards(record, undefined);
+
+    expect(result).toBe(0);
+  });
+
+  it("multiplies the stake by the reward growth since the last claim", () => {
+    const record = createRecord({
+      userStakedTokens: 1_000,
+      userCumulativeRewardsPerToken: 500_000,
+    });
+    const result = calculateRecordClaimableRewards(record, 1_000_000);
+
+    expect(result).toBe(0.5);
+  });
+
+  it("returns 0 when nothing has accrued since the last claim", () => {
+    const record = createRecord({
+      userCumulativeRewardsPerToken: 1_000_000,
+    });
+    const result = calculateRecordClaimableRewards(record, 1_000_000);
+
+    expect(result).toBe(0);
+  });
+
+  it("returns 0 when the pool counter is behind the record", () => {
+    const record = createRecord({
+      userCumulativeRewardsPerToken: 1_000_200,
+    });
+    const result = calculateRecordClaimableRewards(record, 1_000_000);
+
+    expect(result).toBe(0);
+  });
+
+  it("ignores userAccumulatedRewards", () => {
+    const record = createRecord({
+      userStakedTokens: 1_000,
+      userCumulativeRewardsPerToken: 500_000,
+      userAccumulatedRewards: 1_000_000,
+    });
+    const result = calculateRecordClaimableRewards(record, 1_000_000);
+
+    expect(result).toBe(0.5);
   });
 });

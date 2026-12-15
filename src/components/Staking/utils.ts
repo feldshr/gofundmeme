@@ -1,5 +1,6 @@
 import type { StakerRecord } from "./context/StakingContext";
 import { getUnlockInfo } from "../../utils";
+import { formatTimeLeft } from "../../utils/format";
 
 export const REWARD_SCALING_FACTOR = 1_000_000_000;
 
@@ -14,28 +15,6 @@ export const calculateRecordClaimableRewards = (
   const diff = cumulativeRewardsPerToken - record.userCumulativeRewardsPerToken;
   if (diff <= 0) return 0;
   return (record.userStakedTokens * diff) / REWARD_SCALING_FACTOR;
-};
-
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
-
-/**
- * The two largest units of a duration, rounded down, without a zero second
- * unit: "4d 21h", "1d", "7h 5m", "7h", "59m", "less than a minute".
- */
-const formatTimeLeft = (ms: number): string => {
-  const days = Math.floor(ms / DAY_MS);
-  const hours = Math.floor((ms % DAY_MS) / HOUR_MS);
-  const minutes = Math.floor((ms % HOUR_MS) / MINUTE_MS);
-
-  const twoUnits = (big: string, small: number, smallUnit: string) =>
-    small > 0 ? `${big} ${small}${smallUnit}` : big;
-
-  if (days > 0) return twoUnits(`${days}d`, hours, "h");
-  if (hours > 0) return twoUnits(`${hours}h`, minutes, "m");
-  if (minutes > 0) return `${minutes}m`;
-  return "less than a minute";
 };
 
 /**
