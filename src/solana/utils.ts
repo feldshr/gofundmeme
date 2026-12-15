@@ -58,9 +58,15 @@ export async function getBalance({
     const ata = getAssociatedTokenAddressSync(mintAddress, walletAddress, true);
     const isWsol = mintAddress.equals(SOL_PUBLIC_KEY);
 
+    // No `await` inside the array: both requests have to start before
+    // Promise.all waits for them, or they would run one after the other.
     const [resolvedDecimals, account] = await Promise.all([
       decimals ??
-        (isWsol ? 9 : (await getMint(conn, mintAddress, COMMITMENT)).decimals),
+        (isWsol
+          ? 9
+          : getMint(conn, mintAddress, COMMITMENT).then(
+              (mint) => mint.decimals,
+            )),
       getAccount(conn, ata, COMMITMENT),
     ]);
 

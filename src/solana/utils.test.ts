@@ -13,7 +13,7 @@ import {
   PublicKey,
   SystemProgram,
   type Transaction,
-  type TransactionInstruction,
+  TransactionInstruction,
 } from "@solana/web3.js";
 import {
   COMPUTE_UNIT_LIMIT_OPTIONS,
@@ -78,11 +78,14 @@ describe("sendTransaction", () => {
       lamports: 1,
     });
 
-    const send = () =>
+    const send = (
+      instructions:
+        TransactionInstruction | TransactionInstruction[] = instruction,
+    ) =>
       sendTransaction({
         connection: connection as unknown as Connection,
         payer,
-        instructions: instruction,
+        instructions,
         walletSendTransaction,
         getRecentPrices,
       });
@@ -149,6 +152,43 @@ describe("sendTransaction", () => {
     await send();
 
     expect(getRecentPrices).toHaveBeenCalledWith([payer, recipient]);
+  });
+
+  // An instruction that only lists accounts: no program ever runs it, so the
+  // program ID and the data do not matter.
+  const instructionWith = (
+    ...keys: { pubkey: PublicKey; isWritable: boolean }[]
+  ) =>
+    new TransactionInstruction({
+      programId: Keypair.generate().publicKey,
+      keys: keys.map((key) => ({ ...key, isSigner: false })),
+    });
+
+  it("asks for prices of writable accounts only", async () => {
+    const { send, getRecentPrices } = setup();
+    const writable = Keypair.generate().publicKey;
+    const readonly = Keypair.generate().publicKey;
+
+    await send([
+      instructionWith(
+        { pubkey: writable, isWritable: true },
+        { pubkey: readonly, isWritable: false },
+      ),
+    ]);
+
+    expect(getRecentPrices).toHaveBeenCalledWith([writable]);
+  });
+
+  it("lists an account used by several instructions once", async () => {
+    const { send, getRecentPrices } = setup();
+    const writable = Keypair.generate().publicKey;
+
+    await send([
+      instructionWith({ pubkey: writable, isWritable: true }),
+      instructionWith({ pubkey: writable, isWritable: true }),
+    ]);
+
+    expect(getRecentPrices).toHaveBeenCalledWith([writable]);
   });
 
   it("uses the fallback limit when the simulation request fails", async () => {
@@ -467,6 +507,18 @@ describe("getBalance of a token", () => {
 
     expect(result).toBe(2.5);
     expect(getMint).toHaveBeenCalledWith(connection, mint, expect.anything());
+  });
+
+  it("requests the mint and the token account at the same time", async () => {
+    // The mint never answers: if the code waited for it, the token account
+    // would not be requested yet.
+    vi.mocked(getMint).mockReturnValue(new Promise(() => {}));
+    vi.mocked(getAccount).mockResolvedValue({ amount: 2_500_000n } as Account);
+
+    void getBalance({ connection, walletAddress: wallet, mintAddress: mint });
+    await Promise.resolve();
+
+    expect(getAccount).toHaveBeenCalled();
   });
 
   it("uses 9 decimals for wrapped SOL without asking the mint", async () => {
